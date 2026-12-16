@@ -1,38 +1,74 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { requireMember } from "@/lib/supabase/server";
 import { getFinanzas } from "@/modules/finanzas/queries";
-import { breakEvenGyms, monthEstimate } from "@/modules/finanzas/calc";
+import { addMonths, breakEvenGyms, isMonth, monthEstimate, monthlySeries, rateAt, type Month } from "@/modules/finanzas/calc";
+import { MonthlyChart } from "@/modules/finanzas/chart";
 import { ContributionForm, FixedCostTable, GymTable, RemoveContribution } from "@/modules/finanzas/forms";
 import { Card, Money, formatARS } from "@/modules/finanzas/ui";
 import { formatDate, todayISO } from "@/lib/dates";
 
 export const metadata: Metadata = { title: "Finanzas" };
 
-export default async function FinanzasPage() {
+const monthName = (m: Month) => {
+  const s = new Intl.DateTimeFormat("es-AR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${m}-15T12:00:00Z`));
+  return s.charAt(0).toUpperCase() + s.slice(1).replace(" de ", " ");
+};
+
+function MonthNav({ month, current }: { month: Month; current: Month }) {
+  const btn = "rounded-md border border-line bg-panel p-1.5 hover:border-brand";
+  return (
+    <nav aria-label="Mes" className="flex items-center gap-2">
+      <Link href={`/finanzas?mes=${addMonths(month, -1)}`} aria-label="Mes anterior" className={btn}><ChevronLeft className="size-4" /></Link>
+      <span className="min-w-36 text-center font-medium">{monthName(month)}</span>
+      <Link href={`/finanzas?mes=${addMonths(month, 1)}`} aria-label="Mes siguiente" className={btn}><ChevronRight className="size-4" /></Link>
+      {month !== current && <Link href="/finanzas" className="text-sm text-brand hover:underline">Ir a este mes</Link>}
+    </nav>
+  );
+}
+
+export default async function FinanzasPage({ searchParams }: PageProps<"/finanzas">) {
   const { supabase } = await requireMember();
   const today = todayISO();
+  const current = today.slice(0, 7);
+  const { mes } = await searchParams;
+  const month = isMonth(mes) ? mes : current;
   const { gyms, fixed, contributions, crmGyms } = await getFinanzas(supabase);
-  const m = monthEstimate(gyms, fixed);
-  const be = breakEvenGyms(gyms, fixed);
-  const invested = contributions.reduce((a, c) => a + c.amount_ars, 0);
-  const investedThisMonth = contributions.filter((c) => c.occurred_on.slice(0, 7) === today.slice(0, 7)).reduce((a, c) => a + c.amount_ars, 0);
+  const gymLines = gyms.map((g) => rateAt(g.rates, month)).filter((r) => r != null);
+  const fixedLines = fixed.map((c) => rateAt(c.rates, month)).filter((r) => r != null);
+  const series = monthlySeries(gyms.map((g) => g.rates), fixed.map((c) => c.rates), month);
+  const m = monthEstimate(gymLines, fixedLines);
+  const be = breakEvenGyms(gymLines, fixedLines);
+  const isCurrent = month === current;
+  const invested = contributions.filter((c) => c.occurred_on.slice(0, 7) <= month).reduce((a, c) => a + c.amount_ars, 0);
+  const investedThisMonth = contributions.filter((c) => c.occurred_on.slice(0, 7) === month).reduce((a, c) => a + c.amount_ars, 0);
   const progress = be.necesarios ? Math.min(m.gimnasios / be.necesarios, 1) : 0;
 
   return (
     <div className="space-y-8">
-      <header>
-        <h1 className="text-2xl font-semibold">Finanzas</h1>
-        <p className="text-sm text-fg-soft">Cuánto genera Pulleys por mes, cuánto llevamos invertido y cuántos gimnasios necesitamos para cubrir los costos.</p>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">Finanzas</h1>
+          <p className="text-sm text-fg-soft">Cuánto genera Pulleys cada mes, cuánto llevamos invertido y cuántos gimnasios necesitamos para cubrir los costos.</p>
+        </div>
+        <MonthNav month={month} current={current} />
       </header>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Card label="Este mes genera" value={<Money value={m.resultado} />} tone={m.resultado >= 0 ? "text-ok" : ""}
+        <Card label={isCurrent ? "Este mes genera" : "Ese mes generó"} value={<Money value={m.resultado} />} tone={m.resultado >= 0 ? "text-ok" : ""}
           hint="Abonos − costos por gimnasio − costos fijos" />
-        <Card label="Ingresos del mes" value={<Money value={m.ingresos} />} hint={`${m.gimnasios} gimnasio${m.gimnasios === 1 ? "" : "s"} activo${m.gimnasios === 1 ? "" : "s"}`} />
-        <Card label="Costos del mes" value={<Money value={m.costosGimnasios + m.costosFijos} />}
+        <Card label="Ingresos" value={<Money value={m.ingresos} />} hint={`${m.gimnasios} gimnasio${m.gimnasios === 1 ? "" : "s"} activo${m.gimnasios === 1 ? "" : "s"}`} />
+        <Card label="Costos" value={<Money value={m.costosGimnasios + m.costosFijos} />}
           hint={<>Gimnasios <Money value={m.costosGimnasios} /> · fijos <Money value={m.costosFijos} /></>} />
-        <Card label="Total invertido" value={<Money value={invested} />} hint={investedThisMonth ? <>Este mes <Money value={investedThisMonth} /></> : "Sin aportes este mes"} />
+        <Card label={isCurrent ? "Total invertido" : `Invertido hasta ${monthName(month).toLowerCase()}`} value={<Money value={invested} />}
+          hint={investedThisMonth ? <>En el mes <Money value={investedThisMonth} /></> : "Sin aportes en el mes"} />
       </div>
+
+      <section className="space-y-2">
+        <h2 className="font-semibold">Mes a mes</h2>
+        <MonthlyChart rows={series} selected={month} />
+      </section>
 
       <section className="space-y-3 rounded-xl border border-line bg-panel p-4">
         <h2 className="font-semibold">Punto de equilibrio</h2>
@@ -55,13 +91,16 @@ export default async function FinanzasPage() {
 
       <section className="space-y-2">
         <h2 className="font-semibold">Gimnasios</h2>
-        <p className="text-sm text-fg-soft">Cada uno con lo que paga y lo que nos cuesta por mes. Tocá un monto para cambiarlo.</p>
-        <GymTable gyms={gyms} crmGyms={crmGyms} />
+        <p className="text-sm text-fg-soft">
+          Un gimnasio cargado se repite solo todos los meses. Si cambiás un monto, vale desde {monthName(month).toLowerCase()} en adelante;
+          los meses anteriores quedan como estaban. Para que deje de contar, tocá «Activo» y queda de baja desde este mes.
+        </p>
+        <GymTable gyms={gyms} crmGyms={crmGyms} month={month} />
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-semibold">Costos fijos por mes</h2>
-        <FixedCostTable costs={fixed} />
+        <h2 className="font-semibold">Costos fijos por mes <span className="text-sm font-normal text-fg-soft">· también se repiten cada mes</span></h2>
+        <FixedCostTable costs={fixed} month={month} />
       </section>
 
       <section className="space-y-2">

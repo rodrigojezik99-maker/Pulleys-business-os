@@ -23,55 +23,91 @@ const trash = async (table: string, id: string) => {
   done();
 };
 
+// ---------------------------------------------------------------- Montos mes a mes
+// Cada gimnasio o costo fijo guarda sus cambios "desde tal mes" (ver calc.ts).
+// Un cambio de monto vale desde el mes elegido en adelante; los meses anteriores no se tocan.
+const monthInput = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mes inválido");
+const firstDay = (m: string) => `${m}-01`;
+
+type RateTable = { table: "fin_party_rates" | "fin_fixed_cost_rates"; key: "party_id" | "fixed_cost_id" };
+const GYM_RATES: RateTable = { table: "fin_party_rates", key: "party_id" };
+const FIXED_RATES: RateTable = { table: "fin_fixed_cost_rates", key: "fixed_cost_id" };
+
+async function changeFrom(t: RateTable, id: string, month: string, patch: Record<string, number | boolean>) {
+  const { supabase } = await requireMember();
+  const from = firstDay(month);
+  const { data: current, error: readError } = await supabase.from(t.table).select("*")
+    .eq(t.key, id).lte("from_month", from).order("from_month", { ascending: false }).limit(1).maybeSingle();
+  if (readError) throw new Error("No se pudo leer.");
+  if (!current) throw new Error("En ese mes todavía no estaba cargado.");
+  const { id: _id, created_at: _ca, updated_at: _ua, created_by: _cb, updated_by: _ub, ...base } = current;
+  const { error } = await supabase.from(t.table).upsert({ ...base, ...patch, from_month: from }, { onConflict: `${t.key},from_month` });
+  if (error) throw new Error("No se pudo guardar.");
+  // Un monto nuevo también reemplaza al de los cambios posteriores (p. ej. una pausa ya cargada).
+  const amounts = Object.fromEntries(Object.entries(patch).filter(([k]) => k !== "is_active"));
+  if (Object.keys(amounts).length) {
+    const { error: e2 } = await supabase.from(t.table).update(amounts).eq(t.key, id).gt("from_month", from);
+    if (e2) throw new Error("No se pudo guardar.");
+  }
+  done();
+}
+
 // ---------------------------------------------------------------- Gimnasios (abono y costo mensual)
 const GymInput = z.object({
   name: z.string().trim().min(1, "Poné el nombre del gimnasio").max(160),
   monthly_fee: amount,
   monthly_cost: amount,
   gym_id: z.preprocess(blank, z.uuid().nullable()),
+  month: monthInput,
 });
 
 export async function addGym(_prev: FormState, formData: FormData): Promise<FormState> {
   const parsed = GymInput.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return fail(parsed.error);
+  const { name, gym_id, month, ...rate } = parsed.data;
   const { supabase } = await requireMember();
-  const { error } = await supabase.from("fin_parties").insert({ ...parsed.data, kind: "cliente" });
+  const { data, error } = await supabase.from("fin_parties").insert({ name, gym_id, kind: "cliente" }).select("id").single();
   if (error) return { error: error.code === "23505" ? "Ese gimnasio ya está cargado." : "No se pudo guardar." };
+  const { error: e2 } = await supabase.from("fin_party_rates").insert({ ...rate, party_id: data.id, from_month: firstDay(month) });
+  if (e2) {
+    await supabase.from("fin_parties").update({ deleted_at: new Date().toISOString() }).eq("id", data.id);
+    return { error: "No se pudo guardar." };
+  }
   done();
   return { ok: true };
 }
 
-export async function updateGym(input: { id: string; monthly_fee?: string; monthly_cost?: string; is_active?: boolean }) {
-  const v = z.object({ id: z.uuid(), monthly_fee: amount.optional(), monthly_cost: amount.optional(), is_active: z.boolean().optional() }).parse(input);
-  const { id, ...patch } = v;
-  const { supabase } = await requireMember();
-  const { error } = await supabase.from("fin_parties").update(patch).eq("id", id);
-  if (error) throw new Error("No se pudo guardar.");
-  done();
+export async function updateGym(input: { id: string; month: string; monthly_fee?: string; monthly_cost?: string; is_active?: boolean }) {
+  const { id, month, ...patch } = z.object({
+    id: z.uuid(), month: monthInput, monthly_fee: amount.optional(), monthly_cost: amount.optional(), is_active: z.boolean().optional(),
+  }).parse(input);
+  await changeFrom(GYM_RATES, id, month, patch);
 }
 
 export async function removeGym(id: string) { await trash("fin_parties", id); }
 
 // ---------------------------------------------------------------- Costos fijos
-const FixedInput = z.object({ name: z.string().trim().min(1, "Poné un nombre").max(120), amount });
+const FixedInput = z.object({ name: z.string().trim().min(1, "Poné un nombre").max(120), amount, month: monthInput });
 
 export async function addFixedCost(_prev: FormState, formData: FormData): Promise<FormState> {
   const parsed = FixedInput.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return fail(parsed.error);
+  const { name, month, amount: value } = parsed.data;
   const { supabase } = await requireMember();
-  const { error } = await supabase.from("fin_fixed_costs").insert(parsed.data);
+  const { data, error } = await supabase.from("fin_fixed_costs").insert({ name }).select("id").single();
   if (error) return { error: "No se pudo guardar." };
+  const { error: e2 } = await supabase.from("fin_fixed_cost_rates").insert({ fixed_cost_id: data.id, amount: value, from_month: firstDay(month) });
+  if (e2) {
+    await supabase.from("fin_fixed_costs").update({ deleted_at: new Date().toISOString() }).eq("id", data.id);
+    return { error: "No se pudo guardar." };
+  }
   done();
   return { ok: true };
 }
 
-export async function updateFixedCost(input: { id: string; amount?: string; is_active?: boolean }) {
-  const v = z.object({ id: z.uuid(), amount: amount.optional(), is_active: z.boolean().optional() }).parse(input);
-  const { id, ...patch } = v;
-  const { supabase } = await requireMember();
-  const { error } = await supabase.from("fin_fixed_costs").update(patch).eq("id", id);
-  if (error) throw new Error("No se pudo guardar.");
-  done();
+export async function updateFixedCost(input: { id: string; month: string; amount?: string; is_active?: boolean }) {
+  const { id, month, ...patch } = z.object({ id: z.uuid(), month: monthInput, amount: amount.optional(), is_active: z.boolean().optional() }).parse(input);
+  await changeFrom(FIXED_RATES, id, month, patch);
 }
 
 export async function removeFixedCost(id: string) { await trash("fin_fixed_costs", id); }

@@ -7,6 +7,7 @@ import {
   type FormState,
 } from "./actions";
 import type { FinFixedCost, FinGym } from "./queries";
+import { rateAt, type Month } from "./calc";
 import { formatARS } from "./ui";
 
 const cell = "w-full min-w-16 rounded-md border border-transparent bg-transparent px-2 py-1 text-right tabular-nums outline-none hover:border-line focus:border-brand focus:bg-bg";
@@ -36,11 +37,13 @@ function useResetOnOk(state: FormState) {
   return ref;
 }
 
-function DeleteButton({ label, onConfirm }: { label: string; onConfirm: () => Promise<void> }) {
+const ALL_MONTHS = "\n\nSe borra de todos los meses. Si dejó de correr desde un mes, mejor tocá «Activo» para darlo de baja.";
+
+function DeleteButton({ label, note = "", onConfirm }: { label: string; note?: string; onConfirm: () => Promise<void> }) {
   const [pending, start] = useTransition();
   return (
     <button aria-label={`Eliminar ${label}`} disabled={pending}
-      onClick={() => { if (confirm(`¿Eliminar «${label}»?`)) start(onConfirm); }}
+      onClick={() => { if (confirm(`¿Eliminar «${label}»?${note}`)) start(onConfirm); }}
       className="rounded-md p-1 text-fg-soft hover:text-danger"><Trash2 className="size-4" /></button>
   );
 }
@@ -49,18 +52,20 @@ function ActiveToggle({ active, onToggle }: { active: boolean; onToggle: () => P
   const [pending, start] = useTransition();
   return (
     <button disabled={pending} onClick={() => start(onToggle)}
+      title={active ? "Dar de baja desde este mes" : "Reactivar desde este mes"}
       className={`rounded-full px-2 py-0.5 text-xs ${active ? "bg-ok/15 text-ok" : "bg-muted text-fg-soft"}`}>
-      {active ? "Activo" : "Pausado"}
+      {active ? "Activo" : "De baja"}
     </button>
   );
 }
 
 // ---------------------------------------------------------------- Gimnasios
-export function GymTable({ gyms, crmGyms }: { gyms: FinGym[]; crmGyms: { id: string; name: string }[] }) {
+export function GymTable({ gyms, crmGyms, month }: { gyms: FinGym[]; crmGyms: { id: string; name: string }[]; month: Month }) {
   const [state, action, pending] = useActionState<FormState, FormData>(addGym, {});
   const ref = useResetOnOk(state);
   const [name, setName] = useState("");
   const crmMatch = crmGyms.find((g) => g.name.toLowerCase() === name.trim().toLowerCase());
+  const rows = gyms.flatMap((g) => { const r = rateAt(g.rates, month); return r ? [{ ...g, ...r }] : []; });
   return (
     <div className="overflow-x-auto rounded-xl border border-line bg-panel">
       <table className="w-full text-sm">
@@ -74,16 +79,16 @@ export function GymTable({ gyms, crmGyms }: { gyms: FinGym[]; crmGyms: { id: str
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
-          {gyms.map((g) => (
-            <tr key={g.id} className={g.is_active ? "" : "opacity-50"}>
+          {rows.map((g) => (
+            <tr key={`${g.id}-${month}`} className={g.is_active ? "" : "opacity-50"}>
               <td className="px-3 py-1.5">{g.name}</td>
-              <td className="px-1 py-1"><AmountCell label={`Abono de ${g.name}`} value={g.monthly_fee} onSave={(v) => updateGym({ id: g.id, monthly_fee: v })} /></td>
-              <td className="px-1 py-1"><AmountCell label={`Costo de ${g.name}`} value={g.monthly_cost} onSave={(v) => updateGym({ id: g.id, monthly_cost: v })} /></td>
+              <td className="px-1 py-1"><AmountCell label={`Abono de ${g.name}`} value={g.monthly_fee} onSave={(v) => updateGym({ id: g.id, month, monthly_fee: v })} /></td>
+              <td className="px-1 py-1"><AmountCell label={`Costo de ${g.name}`} value={g.monthly_cost} onSave={(v) => updateGym({ id: g.id, month, monthly_cost: v })} /></td>
               <td className={`hidden px-3 py-1.5 text-right tabular-nums sm:table-cell ${g.monthly_fee - g.monthly_cost < 0 ? "text-danger" : "text-ok"}`}>{formatARS(g.monthly_fee - g.monthly_cost)}</td>
               <td className="px-3 py-1.5">
                 <span className="flex items-center justify-end gap-1">
-                  <ActiveToggle active={g.is_active} onToggle={() => updateGym({ id: g.id, is_active: !g.is_active })} />
-                  <DeleteButton label={g.name} onConfirm={() => removeGym(g.id)} />
+                  <ActiveToggle active={g.is_active} onToggle={() => updateGym({ id: g.id, month, is_active: !g.is_active })} />
+                  <DeleteButton label={g.name} note={ALL_MONTHS} onConfirm={() => removeGym(g.id)} />
                 </span>
               </td>
             </tr>
@@ -95,6 +100,7 @@ export function GymTable({ gyms, crmGyms }: { gyms: FinGym[]; crmGyms: { id: str
           onChange={(e) => setName(e.target.value)} className={f("w-56 flex-1")} />
         <datalist id="crm-gyms">{crmGyms.map((g) => <option key={g.id} value={g.name} />)}</datalist>
         <input type="hidden" name="gym_id" value={crmMatch?.id ?? ""} />
+        <input type="hidden" name="month" value={month} />
         <input name="monthly_fee" inputMode="decimal" placeholder="Paga por mes" className={f("w-36")} />
         <input name="monthly_cost" inputMode="decimal" placeholder="Nos cuesta por mes" className={f("w-40")} />
         <button disabled={pending} onClick={() => setTimeout(() => setName(""), 0)} className={primaryButton}>Agregar</button>
@@ -105,24 +111,26 @@ export function GymTable({ gyms, crmGyms }: { gyms: FinGym[]; crmGyms: { id: str
 }
 
 // ---------------------------------------------------------------- Costos fijos
-export function FixedCostTable({ costs }: { costs: FinFixedCost[] }) {
+export function FixedCostTable({ costs, month }: { costs: FinFixedCost[]; month: Month }) {
   const [state, action, pending] = useActionState<FormState, FormData>(addFixedCost, {});
   const ref = useResetOnOk(state);
+  const rows = costs.flatMap((c) => { const r = rateAt(c.rates, month); return r ? [{ ...c, ...r }] : []; });
   return (
     <div className="rounded-xl border border-line bg-panel">
       <ul className="divide-y divide-line">
-        {costs.map((c) => (
-          <li key={c.id} className={`flex items-center gap-2 px-3 py-1.5 text-sm ${c.is_active ? "" : "opacity-50"}`}>
+        {rows.map((c) => (
+          <li key={`${c.id}-${month}`} className={`flex items-center gap-2 px-3 py-1.5 text-sm ${c.is_active ? "" : "opacity-50"}`}>
             <span className="flex-1">{c.name}</span>
-            <span className="w-36"><AmountCell label={`Monto de ${c.name}`} value={c.amount} onSave={(v) => updateFixedCost({ id: c.id, amount: v })} /></span>
-            <ActiveToggle active={c.is_active} onToggle={() => updateFixedCost({ id: c.id, is_active: !c.is_active })} />
-            <DeleteButton label={c.name} onConfirm={() => removeFixedCost(c.id)} />
+            <span className="w-36"><AmountCell label={`Monto de ${c.name}`} value={c.amount} onSave={(v) => updateFixedCost({ id: c.id, month, amount: v })} /></span>
+            <ActiveToggle active={c.is_active} onToggle={() => updateFixedCost({ id: c.id, month, is_active: !c.is_active })} />
+            <DeleteButton label={c.name} note={ALL_MONTHS} onConfirm={() => removeFixedCost(c.id)} />
           </li>
         ))}
       </ul>
       <form ref={ref} action={action} className="flex flex-wrap items-center gap-2 border-t border-line p-3">
         <input name="name" required maxLength={120} placeholder="Ej.: Sueldos, servidores, contador…" className={f("w-56 flex-1")} />
         <input name="amount" inputMode="decimal" required placeholder="Por mes" className={f("w-36")} />
+        <input type="hidden" name="month" value={month} />
         <button disabled={pending} className={primaryButton}>Agregar</button>
         {state.error && <span className="text-sm text-danger">{state.error}</span>}
       </form>
