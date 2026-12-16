@@ -1,0 +1,102 @@
+export const STAGES = [
+  "nuevo", "primer_contacto", "contactado", "calificado", "demo_pendiente",
+  "demo_realizada", "propuesta_enviada", "negociacion", "ganado", "perdido",
+] as const;
+export type Stage = (typeof STAGES)[number];
+
+export const STAGE_LABEL: Record<Stage, string> = {
+  nuevo: "Nuevo prospecto",
+  primer_contacto: "Primer contacto",
+  contactado: "Contactado",
+  calificado: "Calificado",
+  demo_pendiente: "Demostración pendiente",
+  demo_realizada: "Demostración realizada",
+  propuesta_enviada: "Propuesta enviada",
+  negociacion: "Negociación",
+  ganado: "Cliente ganado",
+  perdido: "Cliente perdido",
+};
+
+export const OPEN_STAGES = STAGES.filter((s) => s !== "ganado" && s !== "perdido");
+export const isOpen = (s: Stage) => s !== "ganado" && s !== "perdido";
+
+export const ACTIVITY_TYPES = ["llamada", "reunion", "demo", "propuesta", "mensaje", "email", "nota"] as const;
+export type ActivityType = (typeof ACTIVITY_TYPES)[number];
+export const ACTIVITY_LABEL: Record<ActivityType, string> = {
+  llamada: "Llamada",
+  reunion: "Reunión",
+  demo: "Demostración",
+  propuesta: "Propuesta",
+  mensaje: "Mensaje",
+  email: "Email",
+  nota: "Nota",
+};
+
+export type Lookup = { id: string; name: string };
+export type Plan = Lookup & { monthly_price: number | null; currency: "ARS" | "USD" };
+
+export type Gym = {
+  id: string;
+  name: string;
+  city: string | null;
+  address: string | null;
+  instagram: string | null;
+  website: string | null;
+  estimated_members: number | null;
+  current_system: string | null;
+  needs: string | null;
+  source_id: string | null;
+  owner_id: string | null;
+  entered_on: string;
+  notes: string | null;
+  created_at: string;
+};
+
+export type Contact = {
+  id: string;
+  gym_id: string;
+  name: string;
+  role: string | null;
+  phone: string | null;
+  email: string | null;
+  instagram: string | null;
+  is_primary: boolean;
+};
+
+export type Deal = {
+  id: string;
+  gym_id: string;
+  title: string | null;
+  stage: Stage;
+  owner_id: string | null;
+  plan_id: string | null;
+  expected_mrr: number | null;
+  currency: "ARS" | "USD";
+  expected_close: string | null;
+  next_follow_up: string | null;
+  last_activity_at: string | null;
+  stage_changed_at: string;
+  won_at: string | null;
+  lost_at: string | null;
+  lost_reason_id: string | null;
+  lost_notes: string | null;
+  sort_order: number;
+  created_at: string;
+};
+
+export type Activity = {
+  id: string;
+  gym_id: string;
+  deal_id: string | null;
+  type: ActivityType;
+  occurred_at: string;
+  summary: string;
+  outcome: string | null;
+  next_follow_up: string | null;
+  created_by: string | null;
+};
+
+export function formatMoney(amount: number | null | undefined, currency: "ARS" | "USD" = "ARS") {
+  if (amount == null) return "";
+  return new Intl.NumberFormat("es-AR", { style: "currency", currency, maximumFractionDigits: 0 }).format(amount);
+}

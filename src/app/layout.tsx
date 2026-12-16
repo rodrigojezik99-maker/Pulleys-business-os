@@ -10,10 +10,13 @@ export const metadata: Metadata = {
   title: { default: "Pulleys Business OS", template: "%s · Pulleys OS" },
   description: "Centro de operaciones interno de Pulleys",
   robots: { index: false, follow: false },
-  appleWebApp: { capable: true, title: "Pulleys OS", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Pulleys OS", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f7f7f8" },
     { media: "(prefers-color-scheme: dark)", color: "#0b0b0e" },

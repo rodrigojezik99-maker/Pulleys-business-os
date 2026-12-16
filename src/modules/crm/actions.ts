@@ -1,0 +1,182 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { requireMember } from "@/lib/supabase/server";
+import { ACTIVITY_TYPES, STAGES } from "./constants";
+
+const opt = <T extends z.ZodTypeAny>(s: T) => z.preprocess((v) => (v === "" || v === undefined ? null : v), s.nullable());
+const text = (max: number) => opt(z.string().trim().max(max));
+const cleanIg = (v: unknown) => (typeof v === "string" ? v.trim().replace(/^@/, "").replace(/^https?:\/\/(www\.)?instagram\.com\//, "").replace(/\/.*$/, "") : v);
+
+export type FormState = { error?: string; ok?: boolean };
+
+const GymFields = z.object({
+  name: z.string().trim().min(1, "Poné el nombre del gimnasio").max(160),
+  city: text(120),
+  address: text(240),
+  instagram: z.preprocess(cleanIg, text(80)),
+  website: text(240),
+  estimated_members: opt(z.coerce.number().int().min(0).max(100000)),
+  current_system: text(160),
+  needs: text(4000),
+  source_id: opt(z.uuid()),
+  owner_id: opt(z.uuid()),
+  entered_on: opt(z.iso.date()),
+  notes: text(8000),
+});
+
+const ContactFields = z.object({
+  contact_name: text(120),
+  contact_role: text(80),
+  contact_phone: text(40),
+  contact_email: opt(z.email("Email de contacto inválido").max(160)),
+  contact_instagram: z.preprocess(cleanIg, text(80)),
+});
+
+function dbError(error: { code?: string; message: string }) {
+  if (error.code === "23505") return "Ya existe un gimnasio con ese Instagram.";
+  return "No se pudo guardar. Probá de nuevo.";
+}
+
+/** Alta de prospecto: gimnasio + contacto principal + oportunidad en "Nuevo prospecto". */
+export async function createProspect(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { supabase, userId } = await requireMember();
+  const raw = Object.fromEntries(formData);
+  const gym = GymFields.safeParse(raw);
+  const contact = ContactFields.safeParse(raw);
+  if (!gym.success) return { error: gym.error.issues[0]?.message };
+  if (!contact.success) return { error: contact.error.issues[0]?.message };
+
+  const { entered_on, ...g } = gym.data;
+  const { data: created, error } = await supabase.from("crm_gyms")
+    .insert({ ...g, owner_id: g.owner_id ?? userId, ...(entered_on ? { entered_on } : {}) })
+    .select("id").single();
+  if (error || !created) return { error: dbError(error!) };
+
+  const c = contact.data;
+  if (c.contact_name) {
+    await supabase.from("crm_contacts").insert({
+      gym_id: created.id, name: c.contact_name, role: c.contact_role, phone: c.contact_phone,
+      email: c.contact_email, instagram: c.contact_instagram, is_primary: true,
+    });
+  }
+  await supabase.from("crm_deals").insert({ gym_id: created.id, owner_id: g.owner_id ?? userId });
+
+  revalidatePath("/", "layout");
+  redirect(`/crm/gimnasios/${created.id}`);
+}
+
+export async function updateGym(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { supabase } = await requireMember();
+  const id = z.uuid().parse(formData.get("id"));
+  const parsed = GymFields.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message };
+  const { entered_on, ...g } = parsed.data;
+  const { error } = await supabase.from("crm_gyms").update({ ...g, ...(entered_on ? { entered_on } : {}) }).eq("id", id);
+  if (error) return { error: dbError(error) };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function trashGym(id: string) {
+  const { supabase } = await requireMember();
+  const { error } = await supabase.from("crm_gyms").update({ deleted_at: new Date().toISOString() }).eq("id", z.uuid().parse(id));
+  if (error) throw new Error("No se pudo eliminar.");
+  revalidatePath("/", "layout");
+  redirect("/crm/gimnasios");
+}
+
+const NewContact = z.object({
+  gym_id: z.uuid(),
+  name: z.string().trim().min(1, "Poné el nombre").max(120),
+  role: text(80),
+  phone: text(40),
+  email: opt(z.email("Email inválido").max(160)),
+  instagram: z.preprocess(cleanIg, text(80)),
+});
+
+export async function addContact(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { supabase } = await requireMember();
+  const parsed = NewContact.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message };
+  const { count } = await supabase.from("crm_contacts").select("id", { count: "exact", head: true })
+    .eq("gym_id", parsed.data.gym_id).is("deleted_at", null);
+  const { error } = await supabase.from("crm_contacts").insert({ ...parsed.data, is_primary: !count });
+  if (error) return { error: "No se pudo guardar el contacto." };
+  revalidatePath(`/crm/gimnasios/${parsed.data.gym_id}`);
+  return { ok: true };
+}
+
+export async function trashContact(id: string, gymId: string) {
+  const { supabase } = await requireMember();
+  await supabase.from("crm_contacts").update({ deleted_at: new Date().toISOString() }).eq("id", z.uuid().parse(id));
+  revalidatePath(`/crm/gimnasios/${gymId}`);
+}
+
+const MoveDeal = z.object({
+  id: z.uuid(),
+  stage: z.enum(STAGES),
+  lost_reason_id: opt(z.uuid()).optional(),
+  lost_notes: text(2000).optional(),
+  sort_order: z.number().optional(),
+});
+
+export async function moveDeal(input: z.input<typeof MoveDeal>) {
+  const { supabase } = await requireMember();
+  const { id, ...patch } = MoveDeal.parse(input);
+  if (patch.stage === "perdido" && !patch.lost_reason_id) throw new Error("Indicá el motivo de pérdida.");
+  const { error } = await supabase.from("crm_deals").update(patch).eq("id", id);
+  if (error) throw new Error("No se pudo mover la oportunidad.");
+  revalidatePath("/", "layout");
+}
+
+const DealFields = z.object({
+  id: z.uuid(),
+  owner_id: opt(z.uuid()),
+  plan_id: opt(z.uuid()),
+  expected_mrr: opt(z.coerce.number().min(0)),
+  currency: z.enum(["ARS", "USD"]).default("ARS"),
+  expected_close: opt(z.iso.date()),
+  next_follow_up: opt(z.iso.date()),
+});
+
+export async function updateDeal(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { supabase } = await requireMember();
+  const parsed = DealFields.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message };
+  const { id, ...patch } = parsed.data;
+  const { error } = await supabase.from("crm_deals").update(patch).eq("id", id);
+  if (error) return { error: "No se pudo guardar la oportunidad." };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function addDeal(gymId: string) {
+  const { supabase, userId } = await requireMember();
+  await supabase.from("crm_deals").insert({ gym_id: z.uuid().parse(gymId), owner_id: userId });
+  revalidatePath("/", "layout");
+}
+
+const NewActivity = z.object({
+  gym_id: z.uuid(),
+  deal_id: opt(z.uuid()),
+  type: z.enum(ACTIVITY_TYPES),
+  occurred_at: opt(z.string()),
+  summary: z.string().trim().min(1, "Contá qué pasó").max(8000),
+  outcome: text(2000),
+  next_follow_up: opt(z.iso.date()),
+});
+
+export async function addActivity(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { supabase } = await requireMember();
+  const parsed = NewActivity.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message };
+  const { occurred_at, ...a } = parsed.data;
+  // datetime-local llega sin zona: se interpreta en hora de Buenos Aires (UTC-3).
+  const when = occurred_at ? new Date(`${occurred_at}:00-03:00`).toISOString() : undefined;
+  const { error } = await supabase.from("crm_activities").insert({ ...a, ...(when ? { occurred_at: when } : {}) });
+  if (error) return { error: "No se pudo registrar la interacción." };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}

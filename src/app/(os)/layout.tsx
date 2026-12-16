@@ -36,10 +36,10 @@ export default function OsLayout({ children }: LayoutProps<"/">) {
     <div className="flex min-h-screen">
       <Sidebar feedBadge={<Suspense fallback={null}><FeedBadge /></Suspense>} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <Suspense fallback={<div className="h-14 border-b border-line bg-panel" />}>
+        <Suspense fallback={<div className="h-[calc(3.5rem+env(safe-area-inset-top))] border-b border-line bg-panel" />}>
           <TopbarData />
         </Suspense>
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:px-8">
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6 md:px-8">
           <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
         </main>
       </div>

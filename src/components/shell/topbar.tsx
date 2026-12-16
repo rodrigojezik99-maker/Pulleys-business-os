@@ -5,7 +5,7 @@ import { ThemeToggle } from "./theme-toggle";
 
 export function Topbar({ name, unreadNotifications }: { name: string; unreadNotifications: number }) {
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center justify-end gap-1 border-b border-line bg-panel/80 px-4 backdrop-blur">
+    <header className="sticky top-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center justify-end gap-1 border-b border-line bg-panel/80 px-4 pt-[env(safe-area-inset-top)] pr-[max(1rem,env(safe-area-inset-right))] backdrop-blur">
       <Link href="/notificaciones" aria-label="Notificaciones" className="relative rounded-lg p-2 text-fg-soft hover:bg-muted hover:text-fg">
         <Bell className="size-4" />
         {unreadNotifications > 0 && <span className="absolute right-1 top-1 size-2 rounded-full bg-danger" />}

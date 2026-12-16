@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { requireMember } from "@/lib/supabase/server";
 import { bucketByDue, listDoneTasks, listOpenTasks, listTeam } from "@/modules/tareas/queries";
@@ -6,12 +7,15 @@ import { FeedList } from "@/modules/novedades/feed-list";
 import { TaskRow } from "@/modules/tareas/task-row";
 import { addDaysISO, daysAgoTimestamp, todayISO } from "@/lib/dates";
 import { PHASES } from "@/components/module-pending";
+import { getMetricsData } from "@/modules/crm/queries";
+import { computeMetrics } from "@/modules/crm/metrics";
+import { formatMoney } from "@/modules/crm/constants";
 
-function Kpi({ label, value, href, tone }: { label: string; value: number; href: string; tone?: string }) {
+function Kpi({ label, value, href, tone }: { label: string; value: number | string; href: string; tone?: string }) {
   return (
     <Link href={href} className="rounded-xl border border-line bg-panel p-4 hover:border-brand">
       <p className="text-sm text-fg-soft">{label}</p>
-      <p className={`mt-1 text-3xl font-semibold tabular-nums ${tone ?? ""}`}>{value}</p>
+      <p className={`mt-1 truncate text-2xl font-semibold tabular-nums md:text-3xl ${tone ?? ""}`}>{value}</p>
     </Link>
   );
 }
@@ -21,14 +25,17 @@ export default async function DashboardPage() {
   const today = todayISO();
   const weekAgo = daysAgoTimestamp(7);
 
-  const [team, open, done, unread, feed, lastRead] = await Promise.all([
+  const [team, open, done, unread, feed, lastRead, crmData] = await Promise.all([
     listTeam(supabase),
     listOpenTasks(supabase),
     listDoneTasks(supabase, weekAgo),
     countUnreadFeed(supabase, userId),
     listFeed(supabase, { limit: 8 }),
     getLastRead(supabase, userId),
+    getMetricsData(supabase),
   ]);
+  const crm = computeMetrics(crmData, daysAgoTimestamp(30));
+  const money = (m: Record<string, number>) => Object.entries(m).map(([c, v]) => formatMoney(v, c as "ARS" | "USD")).join(" + ") || "—";
 
   const all = bucketByDue(open, today, addDaysISO(today, 7));
   const mine = bucketByDue(open.filter((t) => t.assignee_id === userId), today, addDaysISO(today, 7));
@@ -36,9 +43,11 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      <header>
+      <header className="relative isolate overflow-hidden rounded-2xl px-6 py-8 text-white">
+        <Image src="/fachada.webp" alt="" fill sizes="(min-width: 1024px) 1100px, 100vw" className="-z-20 object-cover object-[center_30%]" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/70 via-black/40 to-transparent" />
         <h1 className="text-2xl font-semibold">Hola, {profile.short_name || profile.full_name.split(" ")[0]}</h1>
-        <p className="text-sm text-fg-soft">Lo que pasa hoy en Pulleys.</p>
+        <p className="text-sm text-white/80">Lo que pasa hoy en Pulleys.</p>
       </header>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -47,6 +56,22 @@ export default async function DashboardPage() {
         <Kpi label="Tareas vencidas" value={all.vencidas.length} href="/tareas?vista=todas" tone={all.vencidas.length ? "text-danger" : ""} />
         <Kpi label="Hechas en 7 días" value={done.length} href="/tareas?vista=persona" tone="text-ok" />
       </div>
+
+      <section className="space-y-3">
+        <div className="flex items-baseline justify-between">
+          <h2 className="font-semibold">Comercial <span className="text-sm font-normal text-fg-soft">· últimos 30 días</span></h2>
+          <Link href="/crm/metricas" className="text-sm text-brand">Ver métricas</Link>
+        </div>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+          <Kpi label="Leads nuevos" value={crm.newLeads} href="/crm/gimnasios" />
+          <Kpi label="Oportunidades activas" value={crm.activeDeals} href="/crm" />
+          <Kpi label="Demos pendientes" value={crm.demosPending} href="/crm" />
+          <Kpi label="Seguimientos vencidos" value={crm.followUpsDue.length} href="/crm" tone={crm.followUpsDue.length ? "text-danger" : ""} />
+          <Kpi label="Ganados" value={crm.won} href="/crm/metricas" tone={crm.won ? "text-ok" : ""} />
+          <Kpi label="Tasa de cierre" value={crm.closeRate == null ? "—" : `${Math.round(crm.closeRate * 100)}%`} href="/crm/metricas" />
+        </div>
+        <p className="text-sm text-fg-soft">Abono mensual potencial en juego: <span className="font-medium text-fg">{money(crm.potentialMrr)}</span></p>
+      </section>
 
       <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
         <section className="space-y-3">
@@ -95,7 +120,7 @@ export default async function DashboardPage() {
         <h2 className="mb-1 font-semibold">Próximos indicadores</h2>
         <p className="mb-3 text-sm text-fg-soft">Aparecen acá cuando cada módulo esté conectado a datos reales.</p>
         <ul className="grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
-          {Object.values(PHASES).map((m) => (
+          {Object.entries(PHASES).filter(([k]) => k !== "crm").map(([, m]) => (
             <li key={m.title} className="flex justify-between rounded-lg bg-muted px-3 py-2"><span>{m.title}</span><span className="text-fg-soft">Fase {m.phase}</span></li>
           ))}
         </ul>
