@@ -33,6 +33,7 @@ export default async function MetricsPage({ searchParams }: PageProps<"/crm/metr
   const name = (id: string | null) => { const t = team.find((x) => x.id === id); return t ? t.short_name || t.full_name : "Sin responsable"; };
   const maxReached = Math.max(1, ...m.funnel.map((f) => f.reached));
   const lostNow = data.deals.filter((x) => x.stage === "perdido").length;
+  const waitingNow = data.deals.filter((x) => x.stage === "en_espera").length;
   const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "—");
 
   return (
@@ -74,6 +75,12 @@ export default async function MetricsPage({ searchParams }: PageProps<"/crm/metr
                 <td className="py-2 text-right tabular-nums text-fg-soft">{i === 0 ? "" : pct(f.reached, m.funnel[i - 1].reached)}</td>
               </tr>
             ))}
+            <tr>
+              <td className="py-2 text-warn">En espera</td>
+              <td className="py-2 text-right tabular-nums">{waitingNow}</td>
+              <td className="py-2 pl-4 text-xs text-fg-soft">Pausados hasta la fecha de retomar</td>
+              <td />
+            </tr>
             <tr>
               <td className="py-2 text-danger">Perdido</td>
               <td className="py-2 text-right tabular-nums">{lostNow}</td>

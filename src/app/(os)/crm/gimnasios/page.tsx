@@ -4,7 +4,7 @@ import { requireMember } from "@/lib/supabase/server";
 import { getGymTags, getLookups, listGyms } from "@/modules/crm/queries";
 import { listTeam } from "@/modules/tareas/queries";
 import { CrmNav, NewProspectButton, TagChips, field } from "@/modules/crm/ui";
-import { isOpen } from "@/modules/crm/constants";
+import { GROUPS, groupOf, isOpen, type Stage } from "@/modules/crm/constants";
 import { StageQuick } from "@/modules/crm/stage-quick";
 import { formatDate, todayISO } from "@/lib/dates";
 
@@ -16,9 +16,15 @@ export default async function GymsPage({ searchParams }: PageProps<"/crm/gimnasi
   const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
   const filters = { q: str(p.q), ownerId: str(p.responsable), sourceId: str(p.fuente) };
   const tagFilter = str(p.etiqueta);
+  const stageFilter = GROUPS.find((g) => g.key === str(p.etapa))?.key;
   const [allGyms, team, { sources, lostReasons }, tagMap] = await Promise.all([listGyms(supabase, filters), listTeam(supabase), getLookups(supabase), getGymTags(supabase)]);
   const allTags = [...new Set([...tagMap.values()].flat())].sort();
-  const gyms = tagFilter ? allGyms.filter((g) => tagMap.get(g.id)?.includes(tagFilter)) : allGyms;
+  // La etapa de un gimnasio es la de su oportunidad principal (la abierta, o la ganada, o la primera).
+  const mainStage = (g: (typeof allGyms)[number]): Stage | undefined =>
+    (g.deals.find((d) => isOpen(d.stage)) ?? g.deals.find((d) => d.stage === "ganado") ?? g.deals[0])?.stage;
+  const gyms = allGyms
+    .filter((g) => !tagFilter || tagMap.get(g.id)?.includes(tagFilter))
+    .filter((g) => { if (!stageFilter) return true; const s = mainStage(g); return !!s && groupOf(s).key === stageFilter; });
   const today = todayISO();
   const name = (id: string | null) => { const t = team.find((x) => x.id === id); return t ? t.short_name || t.full_name : "—"; };
 
@@ -26,8 +32,12 @@ export default async function GymsPage({ searchParams }: PageProps<"/crm/gimnasi
     <div className="space-y-4">
       <h1 className="text-2xl font-semibold">CRM</h1>
       <CrmNav active="/crm/gimnasios" action={<NewProspectButton />} />
-      <form className="grid gap-2 sm:grid-cols-[1fr_auto_auto_auto_auto]">
+      <form className="grid gap-2 sm:grid-cols-[1fr_auto_auto_auto_auto_auto]">
         <input name="q" defaultValue={filters.q} placeholder="Buscar por nombre, ciudad o Instagram" className={field} />
+        <select name="etapa" defaultValue={stageFilter ?? ""} className={field}>
+          <option value="">Todas las etapas</option>
+          {GROUPS.map((g) => <option key={g.key} value={g.key}>{g.label}</option>)}
+        </select>
         <select name="responsable" defaultValue={filters.ownerId ?? ""} className={field}>
           <option value="">Todos los responsables</option>
           {team.map((t) => <option key={t.id} value={t.id}>{t.short_name || t.full_name}</option>)}
