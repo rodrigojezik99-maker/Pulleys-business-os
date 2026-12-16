@@ -1,143 +1,177 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Compass, Target } from "lucide-react";
 import { requireMember } from "@/lib/supabase/server";
 import { listGoals } from "@/modules/objetivos/queries";
-import { HORIZONS, HORIZON_LABEL, STATUS_LABEL, chainUp, progressOf, type Goal } from "@/modules/objetivos/calc";
-import { GoalActions, NewGoalButton } from "@/modules/objetivos/forms";
-import { SectionTabs } from "@/components/tabs";
+import { HORIZON_LABEL, descendants, progressOf, type Goal, type Horizon } from "@/modules/objetivos/calc";
+import { DoneToggle, Expandable, NewGoalButton } from "@/modules/objetivos/forms";
 import { EmptyState } from "@/components/form";
-import { formatDate, todayISO } from "@/lib/dates";
+import { todayISO } from "@/lib/dates";
 
 export const metadata: Metadata = { title: "Objetivos" };
 
-const VIEWS = { plazo: "Por plazo", cadena: "En cadena", cerrados: "Cerrados" } as const;
-type View = keyof typeof VIEWS;
-const href = (v: View) => (v === "plazo" ? "/objetivos" : `/objetivos?ver=${v}`);
+const COLUMNS: Horizon[] = ["semestral", "trimestral", "mensual"];
 
-function Bar({ goal, all }: { goal: Goal; all: Goal[] }) {
-  const p = progressOf(goal, all);
-  if (!p) return null;
+function due(iso: string) {
+  return new Intl.DateTimeFormat("es-AR", { day: "numeric", month: "short", year: "2-digit", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`));
+}
+
+/** Activos primero, logrados al final. */
+const byStatus = (a: Goal, b: Goal) => Number(a.status === "logrado") - Number(b.status === "logrado") || a.due_date.localeCompare(b.due_date);
+
+function Ring({ pct }: { pct: number }) {
+  const r = 22, c = 2 * Math.PI * r;
   return (
-    <div className="mt-2 flex items-center gap-2">
-      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-        <div className={`h-full rounded-full ${p.pct >= 100 ? "bg-ok" : "bg-brand"}`} style={{ width: `${p.pct}%` }} />
-      </div>
-      <span className="shrink-0 text-xs tabular-nums text-fg-soft">{p.label} · {p.pct}%</span>
+    <div className="relative size-14 shrink-0">
+      <svg viewBox="0 0 56 56" className="size-14 -rotate-90">
+        <circle cx="28" cy="28" r={r} fill="none" strokeWidth="5" className="stroke-muted" />
+        <circle cx="28" cy="28" r={r} fill="none" strokeWidth="5" strokeLinecap="round" className="stroke-brand"
+          strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} />
+      </svg>
+      <span className="absolute inset-0 grid place-items-center text-xs font-semibold tabular-nums">{pct}%</span>
     </div>
   );
 }
 
-function Chip({ children, tone = "" }: { children: React.ReactNode; tone?: string }) {
-  return <span className={`rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium ${tone}`}>{children}</span>;
-}
-
-function GoalCard({ goal, all, today, showHorizon }: { goal: Goal; all: Goal[]; today: string; showHorizon?: boolean }) {
-  const chain = chainUp(goal, all);
-  const kids = all.filter((g) => g.parent_id === goal.id).length;
-  const late = goal.status === "en_curso" && goal.due_date < today;
+function Area({ goal }: { goal: Goal }) {
+  if (!goal.area) return null;
   return (
-    <li className="p-4">
-      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-        <p className="min-w-0 flex-1 font-medium">{goal.title}</p>
-        <span className="flex items-center gap-1.5">
-          {showHorizon && <Chip>{HORIZON_LABEL[goal.horizon]}</Chip>}
-          {goal.status !== "en_curso" && <Chip tone={goal.status === "logrado" ? "text-ok" : "text-danger"}>{STATUS_LABEL[goal.status]}</Chip>}
-          <span className={`text-xs ${late ? "text-danger" : "text-fg-soft"}`}>{late ? "Venció" : "Hasta"} {formatDate(goal.due_date)}</span>
-        </span>
-      </div>
-      {chain.length > 0 && (
-        <p className="mt-0.5 text-xs text-fg-soft">Aporta a: {chain.map((c) => `${c.title} (${HORIZON_LABEL[c.horizon]})`).join(" › ")}</p>
-      )}
-      {kids > 0 && <p className="mt-0.5 text-xs text-fg-soft">{kids === 1 ? "1 objetivo le aporta" : `${kids} objetivos le aportan`}</p>}
-      <Bar goal={goal} all={all} />
-      <GoalActions goal={goal} goals={all} today={today} />
-    </li>
+    <span className="inline-flex items-center gap-1.5">
+      <span className="size-2 rounded-full" style={{ background: goal.area_color ?? "var(--fg-soft)" }} />{goal.area}
+    </span>
   );
 }
 
-/** Árbol: cada objetivo con los que le aportan debajo, con sangría. */
-function Tree({ goal, all, depth = 0 }: { goal: Goal; all: Goal[]; depth?: number }) {
-  const kids = all.filter((g) => g.parent_id === goal.id && g.status === "en_curso");
-  const p = progressOf(goal, all);
+function EjeCard({ goal, all, today }: { goal: Goal; all: Goal[]; today: string }) {
+  const pct = progressOf(goal, all)?.pct ?? 0;
+  const sub = descendants(goal, all).filter((g) => g.status !== "no_logrado");
+  const done = goal.status === "logrado";
+  const late = !done && goal.due_date < today;
   return (
-    <>
-      <li className="flex items-center gap-3 py-2 pr-4" style={{ paddingLeft: `${1 + depth * 1.5}rem` }}>
-        {depth > 0 && <span className="text-fg-soft">↳</span>}
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">{goal.title}</p>
-          <p className="text-xs text-fg-soft">{HORIZON_LABEL[goal.horizon]} · hasta {formatDate(goal.due_date)}</p>
+    <Expandable goal={goal} goals={all} today={today}
+      className={`rounded-2xl border bg-panel p-5 transition-colors hover:border-brand/50 ${done ? "border-brand/50" : "border-line"}`}>
+      <div className="flex items-center gap-4">
+        <Ring pct={pct} />
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex items-start gap-2">
+            <p className={`flex-1 font-semibold leading-snug ${done ? "text-fg-soft line-through" : ""}`}>{goal.title}</p>
+            <DoneToggle goal={goal} />
+          </div>
+          {goal.notes && <p className="line-clamp-2 text-sm text-fg-soft">{goal.notes}</p>}
+          {(goal.area || sub.length > 0) && (
+            <p className="flex flex-wrap gap-x-3 text-xs text-fg-soft">
+              <Area goal={goal} />
+              {sub.length > 0 && <span>{sub.filter((g) => g.status === "logrado").length}/{sub.length} objetivos logrados</span>}
+            </p>
+          )}
+          <p className={`text-xs ${late ? "text-danger" : "text-fg-soft"}`}>{late ? "venció el" : "hasta"} {due(goal.due_date)}</p>
         </div>
-        {p && <span className="shrink-0 text-xs tabular-nums text-fg-soft">{p.pct}%</span>}
-      </li>
-      {kids.map((k) => <Tree key={k.id} goal={k} all={all} depth={depth + 1} />)}
-    </>
+      </div>
+    </Expandable>
+  );
+}
+
+function SmallCard({ goal, all, today }: { goal: Goal; all: Goal[]; today: string }) {
+  const p = progressOf(goal, all);
+  const pct = p?.pct ?? 0;
+  const parent = goal.parent_id ? all.find((g) => g.id === goal.parent_id) : undefined;
+  const done = goal.status === "logrado";
+  const late = goal.status === "en_curso" && goal.due_date < today;
+  return (
+    <Expandable goal={goal} goals={all} today={today}
+      className={`rounded-xl border border-line bg-muted/40 p-3 transition-colors hover:border-brand/50 ${done ? "opacity-70" : ""}`}>
+      <div className="flex items-start gap-2">
+        <p className={`flex-1 text-sm font-medium leading-snug ${done ? "text-fg-soft line-through" : ""}`}>{goal.title}</p>
+        <DoneToggle goal={goal} />
+      </div>
+      {parent && <p className="mt-0.5 truncate text-xs text-brand">↳ {parent.title}</p>}
+      <div className="mt-2 h-1 overflow-hidden rounded-full bg-muted">
+        <div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />
+      </div>
+      <div className="mt-1.5 flex items-center gap-3 text-[11px] text-fg-soft">
+        <span className="tabular-nums" title={p?.label}>{pct}%</span>
+        <Area goal={goal} />
+        <span className={`ml-auto ${late ? "text-danger" : ""}`}>{due(goal.due_date)}</span>
+      </div>
+    </Expandable>
   );
 }
 
 export default async function ObjetivosPage({ searchParams }: PageProps<"/objetivos">) {
   const { supabase } = await requireMember();
   const { ver } = await searchParams;
-  const view: View = ver === "cadena" || ver === "cerrados" ? ver : "plazo";
   const all = await listGoals(supabase);
   const today = todayISO();
   const open = all.filter((g) => g.status === "en_curso");
+  const visible = all.filter((g) => g.status !== "no_logrado");
+  const closed = all.filter((g) => g.status !== "en_curso");
+
+  if (ver === "cerrados") {
+    return (
+      <div className="mx-auto max-w-3xl space-y-6">
+        <header>
+          <Link href="/objetivos" className="text-sm text-fg-soft hover:text-fg">← Objetivos</Link>
+          <h1 className="text-2xl font-semibold">Objetivos cerrados</h1>
+        </header>
+        {closed.length === 0 ? <EmptyState>Todavía no se cerró ningún objetivo.</EmptyState> : (
+          <div className="space-y-2">
+            {closed.sort((a, b) => b.due_date.localeCompare(a.due_date)).map((g) => (
+              <div key={g.id}>
+                <p className="mb-1 text-xs text-fg-soft">{g.horizon === "anual" ? "Eje del año" : `A ${HORIZON_LABEL[g.horizon]}`} · {g.status === "logrado" ? "Logrado" : "No se logró"}</p>
+                <SmallCard goal={g} all={all} today={today} />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const ejes = visible.filter((g) => g.horizon === "anual").sort(byStatus);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold">Objetivos</h1>
-        <p className="text-sm text-fg-soft">A 1 año, 6 meses, 3 meses y 1 mes. Enlazá cada objetivo chico al grande al que aporta.</p>
+    <div className="mx-auto max-w-5xl space-y-6">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">Objetivos</h1>
+          <p className="text-sm text-fg-soft">Del eje del año a lo que tenés que lograr este mes.</p>
+        </div>
+        <NewGoalButton goals={open} today={today} />
       </header>
 
-      <SectionTabs active={href(view)} tabs={(Object.keys(VIEWS) as View[]).map((v) => ({ href: href(v), label: VIEWS[v] }))} />
+      <section className="space-y-3">
+        <h2 className="flex items-center gap-2 text-sm font-semibold">
+          <Compass className="size-4 text-brand" />Ejes del año
+          <span className="text-xs font-normal text-fg-soft">lo central, lo que ordena todo lo demás</span>
+        </h2>
+        {ejes.length === 0
+          ? <EmptyState>Todavía no hay ejes del año. Empezá por lo central y después bajalo a 6, 3 y 1 mes.</EmptyState>
+          : <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {ejes.map((g) => <EjeCard key={g.id} goal={g} all={all} today={today} />)}
+            </div>}
+      </section>
 
-      <NewGoalButton goals={open} today={today} />
-
-      {view === "plazo" && (open.length === 0
-        ? <EmptyState>Todavía no hay objetivos. Empezá por el del año y después bajalo a 6, 3 y 1 mes.</EmptyState>
-        : HORIZONS.map((h) => {
-          const list = open.filter((g) => g.horizon === h);
+      <div className="grid gap-3 md:grid-cols-3">
+        {COLUMNS.map((h) => {
+          const list = visible.filter((g) => g.horizon === h).sort(byStatus);
           return (
-            <section key={h} className="space-y-2">
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-fg-soft">{HORIZON_LABEL[h]}</h2>
+            <section key={h} className="space-y-2 rounded-2xl border border-line bg-panel p-3">
+              <h2 className="flex items-center gap-2 px-1 text-sm font-semibold">
+                <Target className="size-4 text-brand" />A {HORIZON_LABEL[h]}
+                <span className="font-normal text-fg-soft">· {list.length}</span>
+                <span className="ml-auto"><NewGoalButton goals={open} today={today} horizon={h} compact /></span>
+              </h2>
               {list.length === 0
-                ? <p className="text-sm text-fg-soft">Sin objetivos a {HORIZON_LABEL[h]}.</p>
-                : <ul className="divide-y divide-line rounded-xl border border-line bg-panel">
-                    {list.map((g) => <GoalCard key={g.id} goal={g} all={all} today={today} />)}
-                  </ul>}
+                ? <p className="px-1 py-4 text-center text-xs text-fg-soft">Sin objetivos a {HORIZON_LABEL[h]}.</p>
+                : list.map((g) => <SmallCard key={g.id} goal={g} all={all} today={today} />)}
             </section>
           );
-        }))}
+        })}
+      </div>
 
-      {view === "cadena" && (() => {
-        const roots = open.filter((g) => !g.parent_id || !open.some((p) => p.id === g.parent_id));
-        const linked = roots.filter((g) => open.some((k) => k.parent_id === g.id));
-        const loose = roots.filter((g) => !linked.includes(g));
-        if (!open.length) return <EmptyState>Todavía no hay objetivos.</EmptyState>;
-        return <>
-          {linked.length > 0 && (
-            <ul className="divide-y divide-line rounded-xl border border-line bg-panel">
-              {linked.map((g) => <Tree key={g.id} goal={g} all={open} />)}
-            </ul>
-          )}
-          {loose.length > 0 && (
-            <section className="space-y-2">
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-fg-soft">Sin enlazar</h2>
-              <ul className="divide-y divide-line rounded-xl border border-line bg-panel">
-                {loose.map((g) => <Tree key={g.id} goal={g} all={open} />)}
-              </ul>
-            </section>
-          )}
-        </>;
-      })()}
-
-      {view === "cerrados" && (() => {
-        const closed = all.filter((g) => g.status !== "en_curso").sort((a, b) => b.due_date.localeCompare(a.due_date));
-        return closed.length === 0
-          ? <EmptyState>Todavía no se cerró ningún objetivo.</EmptyState>
-          : <ul className="divide-y divide-line rounded-xl border border-line bg-panel">
-              {closed.map((g) => <GoalCard key={g.id} goal={g} all={all} today={today} showHorizon />)}
-            </ul>;
-      })()}
+      {closed.length > 0 && (
+        <p className="text-center text-sm"><Link href="/objetivos?ver=cerrados" className="text-fg-soft hover:text-fg">Ver cerrados ({closed.length})</Link></p>
+      )}
     </div>
   );
 }
