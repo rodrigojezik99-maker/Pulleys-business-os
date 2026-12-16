@@ -1,6 +1,7 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { env } from "@/lib/env";
 
@@ -24,8 +25,10 @@ export async function createClient() {
 /**
  * Verifica la sesión contra Supabase Auth (no solo la cookie) y que el usuario
  * sea un miembro activo. Usar en cada página y en cada Server Action.
+ * Con cache() se resuelve una sola vez por request aunque lo llamen el layout,
+ * la barra superior y la página.
  */
-export async function requireMember() {
+export const requireMember = cache(async function requireMember() {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
   const userId = data?.claims?.sub;
@@ -39,4 +42,4 @@ export async function requireMember() {
   if (!profile?.is_active) redirect("/login?motivo=inactivo");
 
   return { supabase, userId, profile };
-}
+});

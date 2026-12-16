@@ -3,6 +3,7 @@ import { requireMember } from "@/lib/supabase/server";
 import { Sidebar } from "@/components/shell/sidebar";
 import { Topbar } from "@/components/shell/topbar";
 import { countUnreadFeed } from "@/modules/novedades/queries";
+import { PageSkeleton } from "@/components/page-skeleton";
 
 // La estructura (sidebar) se envía al instante; lo que depende de la sesión llega por streaming.
 // Cada página vuelve a verificar la sesión con requireMember().
@@ -19,16 +20,6 @@ async function TopbarData() {
   const { count } = await supabase.from("notifications").select("id", { count: "exact", head: true })
     .eq("recipient_id", userId).is("read_at", null);
   return <Topbar name={profile.short_name || profile.full_name} unreadNotifications={count ?? 0} />;
-}
-
-function PageSkeleton() {
-  return (
-    <div className="animate-pulse space-y-4">
-      <div className="h-8 w-48 rounded-lg bg-muted" />
-      <div className="h-24 rounded-xl bg-muted" />
-      <div className="h-64 rounded-xl bg-muted" />
-    </div>
-  );
 }
 
 export default function OsLayout({ children }: LayoutProps<"/">) {
