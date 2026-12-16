@@ -1,6 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
-import { moveDeal, setFollowUp } from "./actions";
+import { moveDeal, setNextStep } from "./actions";
 import { GROUPS, groupOf, type Lookup, type Stage } from "./constants";
 
 /** Cambiar la etapa de una oportunidad en un toque: selector de etapa + botón "Es cliente". */
@@ -60,16 +60,20 @@ export function StageQuick({ dealId, stage, lostReasons, size = "sm" }: {
   );
 }
 
-/** Fecha del próximo paso editable en el lugar. Vacía en una oportunidad abierta = alerta. */
-export function FollowUpInput({ dealId, value, today }: { dealId: string; value: string | null; today: string }) {
+/** Próximo paso (qué hacer y cuándo) editable en el lugar. Sin fecha en una oportunidad abierta = alerta. */
+export function NextStepInline({ dealId, step, date, today }: { dealId: string; step: string | null; date: string | null; today: string }) {
   const [pending, start] = useTransition();
-  const tone = !value ? "border-warn text-warn" : value < today ? "border-danger text-danger" : value === today ? "border-warn text-warn" : "border-line";
+  const tone = !date ? "border-warn text-warn" : date < today ? "border-danger text-danger" : date === today ? "border-warn text-warn" : "border-line";
+  const save = (patch: { next_step?: string | null; next_follow_up?: string | null }) => start(() => setNextStep({ id: dealId, ...patch }));
   return (
-    <label className="flex items-center gap-1 text-xs text-fg-soft">
-      Próximo paso
-      <input type="date" defaultValue={value ?? ""} disabled={pending}
-        onChange={(e) => { const v = e.target.value || null; start(() => setFollowUp(dealId, v)); }}
-        className={`rounded-md border bg-bg px-1.5 py-0.5 text-xs disabled:opacity-60 ${tone}`} />
-    </label>
+    <div className="flex flex-wrap items-center gap-1 text-xs">
+      <input defaultValue={step ?? ""} placeholder="Próximo paso: llamar, enviar propuesta…" maxLength={300} disabled={pending}
+        onBlur={(e) => { const v = e.target.value.trim() || null; if (v !== (step ?? null)) save({ next_step: v }); }}
+        onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+        className="w-56 rounded-md border border-line bg-bg px-1.5 py-0.5 disabled:opacity-60" />
+      <input type="date" aria-label="Fecha del próximo paso" defaultValue={date ?? ""} disabled={pending}
+        onChange={(e) => save({ next_follow_up: e.target.value || null })}
+        className={`rounded-md border bg-bg px-1.5 py-0.5 disabled:opacity-60 ${tone}`} />
+    </div>
   );
 }

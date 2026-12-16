@@ -38,7 +38,8 @@ export function ActivityForm({ gymId, deals }: { gymId: string; deals: Deal[] })
       )}
       {openDeals.length === 1 && <input type="hidden" name="deal_id" value={openDeals[0].id} />}
       <Field label="Qué pidió o comentó *" className="sm:col-span-3"><textarea name="summary" rows={3} required className={field} /></Field>
-      <Field label="Qué se acordó" className="sm:col-span-2"><input name="outcome" className={field} /></Field>
+      <Field label="Qué se acordó" className="sm:col-span-3"><input name="outcome" className={field} /></Field>
+      <Field label="Próximo paso" className="sm:col-span-2"><input name="next_step" maxLength={300} placeholder="Llamar, enviar propuesta…" className={field} /></Field>
       <div className="flex items-end">
         <button disabled={pending} className="w-full rounded-lg bg-brand px-4 py-2 text-sm font-medium text-brand-fg disabled:opacity-60">
           {pending ? "Guardando…" : "Registrar"}
@@ -114,6 +115,7 @@ export function DealEditor({ deal, team, plans, lostReasons }: { deal: Deal; tea
             <input name="expected_mrr" type="number" min={0} step="0.01" inputMode="decimal" defaultValue={deal.expected_mrr ?? ""} className={field} />
           </div>
         </Field>
+        <Field label="Próximo paso"><input name="next_step" maxLength={300} placeholder="Llamar, enviar propuesta…" defaultValue={deal.next_step ?? ""} className={field} /></Field>
         <Field label="Fecha del próximo paso"><input name="next_follow_up" type="date" defaultValue={deal.next_follow_up ?? ""} className={field} /></Field>
         <Field label="Cierre estimado"><input name="expected_close" type="date" defaultValue={deal.expected_close ?? ""} className={field} /></Field>
         <div className="flex items-end">

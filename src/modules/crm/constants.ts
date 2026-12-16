@@ -73,6 +73,7 @@ export type Deal = {
   expected_mrr: number | null;
   currency: "ARS" | "USD";
   expected_close: string | null;
+  next_step: string | null;
   next_follow_up: string | null;
   last_activity_at: string | null;
   stage_changed_at: string;

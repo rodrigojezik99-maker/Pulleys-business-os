@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireMember } from "@/lib/supabase/server";
-import { getLookups, listPipeline, type PipelineCard } from "@/modules/crm/queries";
+import { getGymTags, getLookups, listPipeline, type PipelineCard } from "@/modules/crm/queries";
 import { listTeam } from "@/modules/tareas/queries";
-import { CrmNav, NewProspectButton } from "@/modules/crm/ui";
+import { CrmNav, NewProspectButton, TagChips } from "@/modules/crm/ui";
 import { GROUPS, formatMoney, groupOf, isOpen, type Lookup } from "@/modules/crm/constants";
-import { FollowUpInput, StageQuick } from "@/modules/crm/stage-quick";
+import { NextStepInline, StageQuick } from "@/modules/crm/stage-quick";
 import { todayISO } from "@/lib/dates";
 import type { Profile } from "@/lib/types";
 
 export const metadata: Metadata = { title: "CRM" };
 
-function Row({ d, team, lostReasons, today }: { d: PipelineCard; team: Profile[]; lostReasons: Lookup[]; today: string }) {
+function Row({ d, team, lostReasons, today, tags }: { d: PipelineCard; team: Profile[]; lostReasons: Lookup[]; today: string; tags: Map<string, string[]> }) {
   const t = team.find((p) => p.id === d.owner_id);
   const meta = [d.gym.city, t && (t.short_name || t.full_name), d.expected_mrr != null && `${formatMoney(d.expected_mrr, d.currency)}/mes`].filter(Boolean).join(" · ");
   return (
@@ -20,9 +20,10 @@ function Row({ d, team, lostReasons, today }: { d: PipelineCard; team: Profile[]
         <Link href={`/crm/gimnasios/${d.gym.id}`} className="font-medium hover:underline">{d.gym.name}</Link>
         {meta && <p className="text-xs text-fg-soft">{meta}</p>}
         {d.gym.needs && <p className="line-clamp-1 text-xs text-fg-soft">Necesita: {d.gym.needs}</p>}
+        <TagChips tags={tags.get(d.gym.id)} />
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        {isOpen(d.stage) && <FollowUpInput key={d.next_follow_up ?? ""} dealId={d.id} value={d.next_follow_up} today={today} />}
+        {d.stage !== "perdido" && <NextStepInline key={`${d.next_step}|${d.next_follow_up}`} dealId={d.id} step={d.next_step} date={d.next_follow_up} today={today} />}
         <StageQuick dealId={d.id} stage={d.stage} lostReasons={lostReasons} />
       </div>
     </li>
@@ -33,10 +34,11 @@ export default async function PipelinePage({ searchParams }: PageProps<"/crm">) 
   const { supabase, userId } = await requireMember();
   const params = await searchParams;
   const mine = params.de === "mi";
-  const [deals, team, { lostReasons }] = await Promise.all([
+  const [deals, team, { lostReasons }, tags] = await Promise.all([
     listPipeline(supabase, { ownerId: mine ? userId : undefined }),
     listTeam(supabase),
     getLookups(supabase),
+    getGymTags(supabase),
   ]);
   const today = todayISO();
   const open = deals.filter((d) => isOpen(d.stage));
@@ -44,7 +46,7 @@ export default async function PipelinePage({ searchParams }: PageProps<"/crm">) 
   const due = open.filter((d) => d.next_follow_up && d.next_follow_up <= today)
     .sort((a, b) => a.next_follow_up!.localeCompare(b.next_follow_up!));
   const noDate = open.filter((d) => !d.next_follow_up);
-  const rowProps = { team, lostReasons, today };
+  const rowProps = { team, lostReasons, today, tags };
 
   return (
     <div className="space-y-4">

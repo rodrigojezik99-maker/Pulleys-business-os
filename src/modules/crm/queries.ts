@@ -16,7 +16,7 @@ export async function getLookups(supabase: Db) {
 
 export type PipelineCard = Deal & { gym: { id: string; name: string; city: string | null; instagram: string | null; needs: string | null } };
 
-const DEAL_COLS = "id, gym_id, title, stage, owner_id, plan_id, expected_mrr, currency, expected_close, next_follow_up, last_activity_at, stage_changed_at, won_at, lost_at, lost_reason_id, lost_notes, sort_order, created_at";
+const DEAL_COLS = "id, gym_id, title, stage, owner_id, plan_id, expected_mrr, currency, expected_close, next_follow_up, next_step, last_activity_at, stage_changed_at, won_at, lost_at, lost_reason_id, lost_notes, sort_order, created_at";
 
 export async function listPipeline(supabase: Db, opts: { ownerId?: string; closedSinceISO?: string } = {}) {
   let q = supabase.from("crm_deals")
@@ -33,14 +33,14 @@ export async function listPipeline(supabase: Db, opts: { ownerId?: string; close
   return (data ?? []) as unknown as PipelineCard[];
 }
 
-export type GymRow = Gym & { deals: Pick<Deal, "id" | "stage" | "next_follow_up" | "last_activity_at" | "expected_mrr" | "currency">[]; contacts: Pick<Contact, "name" | "phone" | "email" | "is_primary">[] };
+export type GymRow = Gym & { deals: Pick<Deal, "id" | "stage" | "next_follow_up" | "next_step" | "last_activity_at" | "expected_mrr" | "currency">[]; contacts: Pick<Contact, "name" | "phone" | "email" | "is_primary">[] };
 
 export async function listGyms(
   supabase: Db,
   f: { q?: string; ownerId?: string; sourceId?: string } = {},
 ) {
   let q = supabase.from("crm_gyms")
-    .select("*, deals:crm_deals(id, stage, next_follow_up, last_activity_at, expected_mrr, currency, deleted_at), contacts:crm_contacts(name, phone, email, is_primary, deleted_at)")
+    .select("*, deals:crm_deals(id, stage, next_follow_up, next_step, last_activity_at, expected_mrr, currency, deleted_at), contacts:crm_contacts(name, phone, email, is_primary, deleted_at)")
     .is("deleted_at", null)
     .order("entered_on", { ascending: false }).order("created_at", { ascending: false })
     .limit(500);
@@ -97,4 +97,17 @@ export async function getMetricsData(supabase: Db) {
     gyms: (gyms.data ?? []) as { id: string; entered_on: string; source_id: string | null }[],
     activities: (activities.data ?? []) as { type: string; occurred_at: string; created_by: string | null }[],
   };
+}
+
+/** Etiquetas de los gimnasios (rubro, zona, tipo…), guardadas en las tablas genéricas tags / entity_tags. */
+export async function getGymTags(supabase: Db, gymIds?: string[]) {
+  let q = supabase.from("entity_tags").select("entity_id, tag:tags(name)").eq("entity_type", "crm_gyms");
+  if (gymIds) q = q.in("entity_id", gymIds.length ? gymIds : ["00000000-0000-0000-0000-000000000000"]);
+  const { data } = await q;
+  const map = new Map<string, string[]>();
+  for (const r of (data ?? []) as unknown as { entity_id: string; tag: { name: string } | null }[]) {
+    if (!r.tag) continue;
+    map.set(r.entity_id, [...(map.get(r.entity_id) ?? []), r.tag.name].sort());
+  }
+  return map;
 }

@@ -5,7 +5,7 @@ import { GROUPS, type Gym, type Lookup } from "./constants";
 import type { Profile } from "@/lib/types";
 import { Field, field } from "./ui";
 
-export function GymForm({ gym, sources, team, defaultOwner }: { gym?: Gym; sources: Lookup[]; team: Profile[]; defaultOwner: string }) {
+export function GymForm({ gym, sources, team, defaultOwner, tags }: { gym?: Gym; sources: Lookup[]; team: Profile[]; defaultOwner: string; tags?: string[] }) {
   const [state, action, pending] = useActionState<FormState, FormData>(gym ? updateGym : createProspect, {});
   if (!gym) return <QuickProspectForm sources={sources} team={team} defaultOwner={defaultOwner} />;
   return (
@@ -33,6 +33,7 @@ export function GymForm({ gym, sources, team, defaultOwner }: { gym?: Gym; sourc
         </Field>
         <Field label="Fecha del primer contacto"><input name="entered_on" type="date" defaultValue={gym?.entered_on ?? ""} className={field} /></Field>
         <Field label="Qué necesita" className="sm:col-span-2"><textarea name="needs" rows={3} defaultValue={gym?.needs ?? ""} className={field} /></Field>
+        <Field label="Etiquetas (separadas por coma)" className="sm:col-span-2"><input name="tags" placeholder="zona norte, crossfit, grande" defaultValue={tags?.join(", ") ?? ""} className={field} /></Field>
         <Field label="Observaciones" className="sm:col-span-2"><textarea name="notes" rows={3} defaultValue={gym?.notes ?? ""} className={field} /></Field>
       </section>
 
@@ -72,7 +73,9 @@ function QuickProspectForm({ sources, team, defaultOwner }: { sources: Lookup[];
             {team.map((p) => <option key={p.id} value={p.id}>{p.short_name || p.full_name}</option>)}
           </select>
         </Field>
+        <Field label="Próximo paso"><input name="next_step" maxLength={300} placeholder="Llamar, enviar propuesta…" className={field} /></Field>
         <Field label="Fecha del próximo paso"><input name="next_follow_up" type="date" className={field} /></Field>
+        <Field label="Etiquetas (separadas por coma)" className="sm:col-span-2"><input name="tags" placeholder="zona norte, crossfit, grande" className={field} /></Field>
       </section>
 
       <details className="rounded-xl border border-line bg-panel p-4">

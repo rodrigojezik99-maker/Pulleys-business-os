@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireMember } from "@/lib/supabase/server";
-import { getGym, getLookups } from "@/modules/crm/queries";
+import { getGym, getGymTags, getLookups } from "@/modules/crm/queries";
+import { TagChips } from "@/modules/crm/ui";
 import { listTeam } from "@/modules/tareas/queries";
 import { ACTIVITY_LABEL, STAGE_LABEL } from "@/modules/crm/constants";
 import { ActivityForm, ContactForm, DealEditor, NewDealButton, TrashContactButton, TrashGymButton } from "@/modules/crm/detail-forms";
@@ -14,7 +15,8 @@ export const metadata: Metadata = { title: "Gimnasio" };
 export default async function GymPage({ params }: PageProps<"/crm/gimnasios/[id]">) {
   const { supabase, userId } = await requireMember();
   const { id } = await params;
-  const [data, team, { sources, plans, lostReasons }] = await Promise.all([getGym(supabase, id), listTeam(supabase), getLookups(supabase)]);
+  const [data, team, { sources, plans, lostReasons }, tagMap] = await Promise.all([getGym(supabase, id), listTeam(supabase), getLookups(supabase), getGymTags(supabase, [id])]);
+  const tags = tagMap.get(id) ?? [];
   if (!data) notFound();
   const { gym, contacts, deals, activities, history } = data;
   const who = (uid: string | null) => { const t = team.find((x) => x.id === uid); return t ? t.short_name || t.full_name : "Sistema"; };
@@ -37,6 +39,7 @@ export default async function GymPage({ params }: PageProps<"/crm/gimnasios/[id]
           <p className="text-sm text-fg-soft">
             {[gym.city, gym.instagram && `@${gym.instagram}`, `Llegó por ${sources.find((s) => s.id === gym.source_id)?.name ?? "sin definir"}`, `Ingresó ${formatDate(gym.entered_on)}`, `Responsable ${who(gym.owner_id)}`].filter(Boolean).join(" · ")}
           </p>
+          <TagChips tags={tags} />
         </div>
         <div className="flex gap-2">
           {gym.instagram && <a href={`https://instagram.com/${gym.instagram}`} target="_blank" rel="noreferrer" className="rounded-lg border border-line px-3 py-1.5 text-sm">Instagram</a>}
@@ -115,7 +118,7 @@ export default async function GymPage({ params }: PageProps<"/crm/gimnasios/[id]
 
           <details className="rounded-xl border border-line bg-panel p-4">
             <summary className="cursor-pointer font-semibold">Datos del gimnasio</summary>
-            <div className="mt-4"><GymForm gym={gym} sources={sources} team={team} defaultOwner={userId} /></div>
+            <div className="mt-4"><GymForm gym={gym} sources={sources} team={team} defaultOwner={userId} tags={tags} /></div>
           </details>
         </div>
       </div>
