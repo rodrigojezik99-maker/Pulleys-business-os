@@ -22,10 +22,8 @@ async function LoginBody({ searchParams }: { searchParams: PageProps<"/login">["
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
-    <main className="relative isolate flex min-h-screen items-center justify-center overflow-hidden p-6">
-      <Image src="/fachada.webp" alt="" fill priority sizes="100vw" className="-z-20 object-cover object-top" />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-black/10 via-black/20 to-black/60" />
-      <div className="w-full max-w-sm rounded-2xl border border-white/15 bg-panel/85 p-8 shadow-2xl backdrop-blur-md">
+    <main className="flex min-h-dvh items-center justify-center p-6">
+      <div className="w-full max-w-sm rounded-2xl border border-line bg-panel p-8 shadow-2xl">
         <div className="mb-6 flex items-center gap-3">
           <Image src="/logo.png" alt="Logo de Pulleys" width={44} height={44} className="size-11 rounded-xl" priority />
           <div>

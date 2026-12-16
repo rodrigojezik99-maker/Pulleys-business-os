@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { requireMember } from "@/lib/supabase/server";
 import { bucketByDue, listDoneTasks, listOpenTasks, listTeam } from "@/modules/tareas/queries";
@@ -43,11 +42,9 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      <header className="relative isolate overflow-hidden rounded-2xl px-6 py-8 text-white">
-        <Image src="/fachada.webp" alt="" fill sizes="(min-width: 1024px) 1100px, 100vw" className="-z-20 object-cover object-[center_30%]" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/70 via-black/40 to-transparent" />
-        <h1 className="text-2xl font-semibold">Hola, {profile.short_name || profile.full_name.split(" ")[0]}</h1>
-        <p className="text-sm text-white/80">Lo que pasa hoy en Pulleys.</p>
+      <header>
+        <h1 className="text-2xl font-semibold md:text-3xl">Hola, {profile.short_name || profile.full_name.split(" ")[0]}</h1>
+        <p className="text-sm text-fg-soft">Lo que pasa hoy en Pulleys.</p>
       </header>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
