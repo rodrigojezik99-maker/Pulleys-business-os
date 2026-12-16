@@ -5,13 +5,16 @@ import { requireMember } from "@/lib/supabase/server";
 import { TASK_PRIORITIES, TASK_STATUSES } from "@/lib/types";
 
 const emptyToNull = (v: unknown) => (v === "" ? null : v);
+// Al crear, un campo que el formulario no manda (undefined) cuenta igual que uno vacío.
+// (No vale para UpdateTask: ahí undefined significa "no tocar".)
+const missingToNull = (v: unknown) => (v === "" || v === undefined ? null : v);
 
 const CreateTask = z.object({
   title: z.string().trim().min(1, "Poné un título").max(200),
-  description: z.preprocess(emptyToNull, z.string().max(10000).nullable()),
+  description: z.preprocess(missingToNull, z.string().max(10000).nullable()),
   priority: z.enum(TASK_PRIORITIES).default("media"),
-  assignee_id: z.preprocess(emptyToNull, z.uuid().nullable()),
-  due_date: z.preprocess(emptyToNull, z.iso.date().nullable()),
+  assignee_id: z.preprocess(missingToNull, z.uuid().nullable()),
+  due_date: z.preprocess(missingToNull, z.iso.date().nullable()),
 });
 
 export type FormState = { error?: string; ok?: boolean };

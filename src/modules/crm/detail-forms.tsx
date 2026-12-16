@@ -1,9 +1,10 @@
 "use client";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { Trash2 } from "lucide-react";
-import { addActivity, addContact, addDeal, trashContact, trashGym, updateDeal, updateGymNotes, type FormState } from "./actions";
+import { addActivity, addContact, addDeal, addPastStage, trashContact, trashGym, updateDeal, updateGymNotes, type FormState } from "./actions";
 import { StageQuick } from "./stage-quick";
-import { ACTIVITY_LABEL, ACTIVITY_TYPES, groupOf, type Deal, type Lookup, type Plan } from "./constants";
+import { ACTIVITY_LABEL, ACTIVITY_TYPES, GROUPS, groupOf, type Deal, type Lookup, type Plan } from "./constants";
+import { todayISO } from "@/lib/dates";
 import type { Profile } from "@/lib/types";
 import { Field, field } from "./ui";
 import { formatDate } from "@/lib/dates";
@@ -61,7 +62,7 @@ export function ContactForm({ gymId }: { gymId: string }) {
       <input name="name" required placeholder="Nombre *" className={field} />
       <input name="role" placeholder="Rol" className={field} />
       <input name="phone" type="tel" placeholder="Teléfono" className={field} />
-      <input name="email" type="email" placeholder="Email" className={field} />
+      <input name="email" type="text" inputMode="email" placeholder="Email (opcional)" className={field} />
       <input name="instagram" placeholder="Instagram" className={field} />
       <button disabled={pending} className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-brand-fg disabled:opacity-60">Agregar</button>
       {state.error && <p className="text-sm text-danger sm:col-span-2">{state.error}</p>}
@@ -130,7 +131,38 @@ export function DealEditor({ deal, team, plans, lostReasons }: { deal: Deal; tea
         </div>
       </form>
       {state.error && <p className="text-sm text-danger">{state.error}</p>}
+      <PastStageForm dealId={deal.id} />
     </div>
+  );
+}
+
+/** Registrar una etapa por la que pasó y no se cargó (ej.: la primera reunión antes de la demo). */
+function PastStageForm({ dealId }: { dealId: string }) {
+  const [state, action, pending] = useActionState<FormState, FormData>(addPastStage, {});
+  const [open, setOpen] = useState(false);
+  const ref = useResetOnOk(state);
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="text-sm text-brand">
+        + Registrar una etapa anterior {state.ok && <span className="text-ok">· Registrada ✓</span>}
+      </button>
+    );
+  }
+  return (
+    <form ref={ref} action={async (fd) => { await action(fd); }} className="flex flex-wrap items-end gap-2 rounded-lg border border-dashed border-line p-3">
+      <input type="hidden" name="deal_id" value={dealId} />
+      <Field label="Etapa por la que pasó">
+        <select name="stage" required defaultValue="" className={field}>
+          <option value="" disabled>Elegí</option>
+          {GROUPS.filter((g) => g.key !== "cliente" && g.key !== "perdido").map((g) => <option key={g.key} value={g.stage}>{g.label}</option>)}
+        </select>
+      </Field>
+      <Field label="Fecha"><input name="date" type="date" required max={todayISO()} className={field} /></Field>
+      <button disabled={pending} className="rounded-lg bg-brand px-3 py-2 text-sm font-medium text-brand-fg disabled:opacity-60">{pending ? "Guardando…" : "Registrar"}</button>
+      <button type="button" onClick={() => setOpen(false)} className="px-2 py-2 text-sm text-fg-soft">Cerrar</button>
+      {state.error && <p className="w-full text-sm text-danger">{state.error}</p>}
+      {state.ok && <p className="w-full text-sm text-ok">Registrada. Podés cargar otra.</p>}
+    </form>
   );
 }
 
