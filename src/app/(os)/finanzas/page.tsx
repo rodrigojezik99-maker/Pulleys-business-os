@@ -30,9 +30,9 @@ function MonthNav({ month, current }: { month: Month; current: Month }) {
 
 export default async function FinanzasPage({ searchParams }: PageProps<"/finanzas">) {
   const { supabase } = await requireMember();
+  const { mes } = await searchParams;
   const today = todayISO();
   const current = today.slice(0, 7);
-  const { mes } = await searchParams;
   const month = isMonth(mes) ? mes : current;
   const { gyms, fixed, contributions, crmGyms } = await getFinanzas(supabase);
   const gymLines = gyms.map((g) => rateAt(g.rates, month)).filter((r) => r != null);

@@ -53,8 +53,9 @@ export function MonthlyChart({ rows, selected }: { rows: Row[]; selected: Month 
         <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm" style={{ background: C.costos }} />Costos</li>
         <li className="flex items-center gap-1.5"><span className="h-0.5 w-3 rounded" style={{ background: C.resultado }} />Resultado</li>
       </ul>
-      <div className="overflow-x-auto">
-        <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[540px]" role="img" aria-label="Ingresos, costos y resultado por mes">
+      {/* En pantallas chicas se desplaza de costado; dir="rtl" hace que arranque mostrando los meses más nuevos. */}
+      <div className="overflow-x-auto" dir="rtl">
+        <div dir="ltr"><svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[480px]" role="img" aria-label="Ingresos, costos y resultado por mes">
           {ticks.map((t) => (
             <g key={t}>
               <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke="currentColor" className={t === 0 ? "text-fg-soft/50" : "text-line"} />
@@ -85,7 +86,7 @@ export function MonthlyChart({ rows, selected }: { rows: Row[]; selected: Month 
           {rows.map((r, i) => (
             <circle key={r.month} cx={cx(i)} cy={y(r.resultado)} r={4} fill={C.resultado} stroke="#0e1418" strokeWidth={2} className="pointer-events-none" />
           ))}
-        </svg>
+        </svg></div>
       </div>
       <details className="text-sm">
         <summary className="cursor-pointer text-fg-soft">Ver como tabla</summary>

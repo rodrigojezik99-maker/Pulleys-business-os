@@ -14,6 +14,8 @@ const ENTITY: Record<string, { one: string; link?: (id: string) => string }> = {
   fin_movements: { one: "un aporte de inversión", link: () => "/finanzas" },
   fin_parties: { one: "un gimnasio en Finanzas", link: () => "/finanzas" },
   fin_fixed_costs: { one: "un costo fijo", link: () => "/finanzas" },
+  fin_party_rates: { one: "el monto mensual de un gimnasio", link: () => "/finanzas" },
+  fin_fixed_cost_rates: { one: "el monto de un costo fijo", link: () => "/finanzas" },
   processes: { one: "un proceso", link: (id) => `/equipo/procesos/${id}` },
   tags: { one: "una etiqueta" },
   entity_tags: { one: "una etiqueta" },
