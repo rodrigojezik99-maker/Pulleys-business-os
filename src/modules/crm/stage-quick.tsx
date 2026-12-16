@@ -72,7 +72,14 @@ export function NextStepInline({ dealId, step, date, today }: { dealId: string; 
         onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
         className="w-56 rounded-md border border-line bg-bg px-1.5 py-0.5 disabled:opacity-60" />
       <input type="date" aria-label="Fecha del próximo paso" defaultValue={date ?? ""} disabled={pending}
-        onChange={(e) => save({ next_follow_up: e.target.value || null })}
+        // Se guarda al salir del campo: si se guardara al tipear, "2026" quedaría como año 0002.
+        onBlur={(e) => {
+          const v = e.target.value || null;
+          if (v === (date ?? null)) return;
+          if (v && !/^(19|20)\d\d-/.test(v)) { e.target.value = date ?? ""; return; }
+          save({ next_follow_up: v });
+        }}
+        onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
         className={`rounded-md border bg-bg px-1.5 py-0.5 disabled:opacity-60 ${tone}`} />
     </div>
   );

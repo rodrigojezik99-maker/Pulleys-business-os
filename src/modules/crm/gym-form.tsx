@@ -53,7 +53,7 @@ function QuickProspectForm({ sources, team, defaultOwner }: { sources: Lookup[];
         <Field label="Nombre del gimnasio *" className="sm:col-span-2"><input name="name" required autoFocus className={field} /></Field>
         <Field label="Contacto"><input name="contact_name" placeholder="Nombre del dueño o encargado" className={field} /></Field>
         <Field label="Teléfono"><input name="contact_phone" type="tel" className={field} /></Field>
-        <Field label="Email"><input name="contact_email" type="email" className={field} /></Field>
+        <Field label="Email (opcional)"><input name="contact_email" type="text" inputMode="email" autoComplete="off" className={field} /></Field>
         <Field label="Cómo llegó">
           <select name="source_id" defaultValue="" className={field}>
             <option value="">Sin definir</option>

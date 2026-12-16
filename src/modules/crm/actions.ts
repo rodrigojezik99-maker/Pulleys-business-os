@@ -30,7 +30,7 @@ const ContactFields = z.object({
   contact_name: text(120),
   contact_role: text(80),
   contact_phone: text(40),
-  contact_email: opt(z.email("Email de contacto inválido").max(160)),
+  contact_email: opt(z.email("El email no parece válido. Si no lo tenés, dejalo vacío.").max(160)),
   contact_instagram: z.preprocess(cleanIg, text(80)),
 });
 
@@ -114,7 +114,7 @@ const NewContact = z.object({
   name: z.string().trim().min(1, "Poné el nombre").max(120),
   role: text(80),
   phone: text(40),
-  email: opt(z.email("Email inválido").max(160)),
+  email: opt(z.email("El email no parece válido. Si no lo tenés, dejalo vacío.").max(160)),
   instagram: z.preprocess(cleanIg, text(80)),
 });
 
@@ -208,7 +208,11 @@ export async function addActivity(_prev: FormState, formData: FormData): Promise
   return { ok: true };
 }
 
-const NextStep = z.object({ id: z.uuid(), next_step: text(300).optional(), next_follow_up: opt(z.iso.date()).optional() });
+const NextStep = z.object({
+  id: z.uuid(),
+  next_step: text(300).optional(),
+  next_follow_up: opt(z.iso.date().refine((d) => d >= "2000-01-01" && d < "2100-01-01", "Fecha inválida")).optional(),
+});
 
 /** Cambia el próximo paso (texto y/o fecha) desde la lista, sin abrir la ficha. */
 export async function setNextStep(input: z.input<typeof NextStep>) {
@@ -230,5 +234,25 @@ export async function updateGymNotes(_prev: FormState, formData: FormData): Prom
   const { error } = await supabase.from("crm_gyms").update(patch).eq("id", id);
   if (error) return { error: "No se pudo guardar." };
   revalidatePath(`/crm/gimnasios/${id}`);
+  return { ok: true };
+}
+
+const PastStage = z.object({ deal_id: z.uuid(), stage: z.enum(STAGES).exclude(["ganado", "perdido"]), date: z.iso.date() });
+
+/**
+ * Agrega al historial una etapa por la que el gimnasio pasó pero no se registró a tiempo.
+ * Se marca con from_stage = to_stage para distinguirla de un cambio de etapa real.
+ */
+export async function addPastStage(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { supabase, userId } = await requireMember();
+  const parsed = PastStage.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: "Elegí la etapa y la fecha." };
+  const { deal_id, stage, date } = parsed.data;
+  // Mediodía de Buenos Aires; si es hoy, ahora (la base no acepta fechas futuras).
+  const at = new Date(Math.min(Date.parse(`${date}T12:00:00-03:00`), Date.now())).toISOString();
+  const { error } = await supabase.from("crm_stage_history")
+    .insert({ deal_id, from_stage: stage, to_stage: stage, changed_by: userId, changed_at: at });
+  if (error) return { error: "No se pudo registrar la etapa." };
+  revalidatePath("/", "layout");
   return { ok: true };
 }

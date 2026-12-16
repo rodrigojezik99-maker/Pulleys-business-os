@@ -102,7 +102,10 @@ export default async function GymPage({ params }: PageProps<"/crm/gimnasios/[id]
                       </div>
                     ) : (
                       <p className="text-fg-soft">
-                        <span className="text-fg">{who(t.h.changed_by)}</span> {t.h.from_stage ? `movió de ${groupOf(t.h.from_stage).label} a ` : "creó la oportunidad en "}
+                        <span className="text-fg">{who(t.h.changed_by)}</span>{" "}
+                        {t.h.from_stage === t.h.to_stage
+                          ? "registró que pasó por "
+                          : t.h.from_stage ? `movió de ${groupOf(t.h.from_stage).label} a ` : "creó la oportunidad en "}
                         <span className="font-medium text-fg">{groupOf(t.h.to_stage).label}</span> · {formatDateTime(t.h.changed_at)}
                       </p>
                     )}
