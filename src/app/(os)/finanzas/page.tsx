@@ -70,7 +70,7 @@ export default async function FinanzasPage({ searchParams }: PageProps<"/finanza
 
       <div className="flex items-center gap-2 text-sm">
         <Link href={nav(addMonths(month, -1))} className="rounded-md border border-line px-2 py-1">←</Link>
-        <span className="min-w-36 text-center font-medium capitalize">{monthLong(month)}</span>
+        <span className="min-w-36 text-center font-medium">{monthLong(month)}</span>
         <Link href={nav(addMonths(month, 1))} className="rounded-md border border-line px-2 py-1">→</Link>
         {month !== current && <Link href="/finanzas" className="text-brand">Hoy</Link>}
       </div>

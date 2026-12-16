@@ -13,7 +13,8 @@ export function FinHeader({ active, action }: { active: string; action?: React.R
   );
 }
 
-export function Money({ value, className = "" }: { value: number; className?: string }) {
+export function Money({ value: raw, className = "" }: { value: number; className?: string }) {
+  const value = Math.abs(raw) < 0.005 ? 0 : raw; // evita "-$ 0"
   return <span className={`tabular-nums ${value < 0 ? "text-danger" : ""} ${className}`}>{formatARS(value)}</span>;
 }
 
@@ -29,5 +30,7 @@ export function Card({ label, value, hint, tone }: { label: string; value: React
 
 const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 export const monthLabel = (period: string) => `${MONTHS[Number(period.slice(5, 7)) - 1]} ${period.slice(2, 4)}`;
-export const monthLong = (period: string) =>
-  new Intl.DateTimeFormat("es-AR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${period}T12:00:00Z`));
+export const monthLong = (period: string) => {
+  const s = new Intl.DateTimeFormat("es-AR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${period}T12:00:00Z`));
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
