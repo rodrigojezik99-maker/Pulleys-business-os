@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { Trash2 } from "lucide-react";
-import { addActivity, addContact, addDeal, trashContact, trashGym, updateDeal, type FormState } from "./actions";
+import { addActivity, addContact, addDeal, trashContact, trashGym, updateDeal, updateGymNotes, type FormState } from "./actions";
 import { StageQuick } from "./stage-quick";
 import { ACTIVITY_LABEL, ACTIVITY_TYPES, groupOf, type Deal, type Lookup, type Plan } from "./constants";
 import type { Profile } from "@/lib/types";
@@ -91,7 +91,7 @@ export function DealEditor({ deal, team, plans, lostReasons }: { deal: Deal; tea
       )}
       <StageQuick dealId={deal.id} stage={deal.stage} lostReasons={lostReasons} size="lg" />
       {deal.stage === "perdido" && deal.lost_reason_id && (
-        <p className="text-sm text-danger">Motivo: {lostReasons.find((r) => r.id === deal.lost_reason_id)?.name}{deal.lost_notes ? ` · ${deal.lost_notes}` : ""}</p>
+        <p className="text-sm text-danger">Motivo de pérdida o pausa: {lostReasons.find((r) => r.id === deal.lost_reason_id)?.name}{deal.lost_notes ? ` · ${deal.lost_notes}` : ""}</p>
       )}
       <form action={action} className="grid gap-3 sm:grid-cols-3">
         <input type="hidden" name="id" value={deal.id} />
@@ -101,13 +101,18 @@ export function DealEditor({ deal, team, plans, lostReasons }: { deal: Deal; tea
             {team.map((p) => <option key={p.id} value={p.id}>{p.short_name || p.full_name}</option>)}
           </select>
         </Field>
-        <Field label="Plan">
-          <select name="plan_id" defaultValue={deal.plan_id ?? ""} className={field}>
-            <option value="">Sin definir</option>
-            {plans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
+        <Field label="Servicio o producto de interés" className="sm:col-span-2">
+          <input name="title" maxLength={160} placeholder="Ej.: app de reservas + cobro de cuotas" defaultValue={deal.title ?? ""} className={field} />
         </Field>
-        <Field label="Abono mensual esperado">
+        {plans.length > 0 && (
+          <Field label="Plan">
+            <select name="plan_id" defaultValue={deal.plan_id ?? ""} className={field}>
+              <option value="">Sin definir</option>
+              {plans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          </Field>
+        )}
+        <Field label="Monto estimado (abono mensual)">
           <div className="flex gap-1">
             <select name="currency" defaultValue={deal.currency} className="rounded-lg border border-line bg-bg px-2 text-sm">
               <option>ARS</option><option>USD</option>
@@ -141,5 +146,22 @@ export function TrashGymButton({ id, name }: { id: string; name: string }) {
       onClick={() => { if (confirm(`¿Eliminar ${name}? Queda 30 días en la papelera.`)) start(() => trashGym(id)); }}>
       Eliminar
     </button>
+  );
+}
+
+export function GymNotesForm({ id, needs, notes }: { id: string; needs: string | null; notes: string | null }) {
+  const [state, action, pending] = useActionState<FormState, FormData>(updateGymNotes, {});
+  return (
+    <form action={action} className="space-y-3">
+      <input type="hidden" name="id" value={id} />
+      <Field label="Necesidad o interés principal"><textarea name="needs" rows={3} defaultValue={needs ?? ""} placeholder="Qué quiere resolver" className={field} /></Field>
+      <Field label="Notas"><textarea name="notes" rows={4} defaultValue={notes ?? ""} placeholder="Todo lo que sirva para retomar el vínculo" className={field} /></Field>
+      <div className="flex items-center gap-3">
+        <button disabled={pending} className="rounded-lg border border-line px-4 py-1.5 text-sm font-medium hover:border-brand disabled:opacity-60">
+          {pending ? "Guardando…" : state.ok ? "Guardado ✓" : "Guardar"}
+        </button>
+        {state.error && <p className="text-sm text-danger">{state.error}</p>}
+      </div>
+    </form>
   );
 }

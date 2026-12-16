@@ -47,7 +47,7 @@ export function StageQuick({ dealId, stage, lostReasons, size = "sm" }: {
           go("perdido", { lost_reason_id: String(fd.get("lost_reason_id")), lost_notes: String(fd.get("lost_notes") || "") });
         }}>
           <select name="lost_reason_id" required defaultValue="" className="rounded-lg border border-line bg-bg px-2 py-1 text-sm">
-            <option value="" disabled>¿Por qué se perdió?</option>
+            <option value="" disabled>Motivo de pérdida o pausa</option>
             {lostReasons.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
           </select>
           <input name="lost_notes" placeholder="Detalle (opcional)" className="min-w-0 flex-1 rounded-lg border border-line bg-bg px-2 py-1 text-sm" />

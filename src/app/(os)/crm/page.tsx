@@ -17,7 +17,7 @@ function Row({ d, team, lostReasons, today, tags }: { d: PipelineCard; team: Pro
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
       <div className="min-w-0 flex-1">
-        <Link href={`/crm/gimnasios/${d.gym.id}`} className="font-medium hover:underline">{d.gym.name}</Link>
+        <Link href={`/crm/gimnasios/${d.gym.id}`} title="Abrir ficha" className="font-medium text-brand hover:underline">{d.gym.name} ›</Link>
         {meta && <p className="text-xs text-fg-soft">{meta}</p>}
         {d.gym.needs && <p className="line-clamp-1 text-xs text-fg-soft">Necesita: {d.gym.needs}</p>}
         <TagChips tags={tags.get(d.gym.id)} />
