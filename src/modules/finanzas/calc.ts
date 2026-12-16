@@ -100,3 +100,94 @@ export function pending(movs: CalcMovement[], today: string) {
     porPagarVencido: sum(pagar.filter(overdue).map((m) => m.amount_ars)),
   };
 }
+
+// ---------------------------------------------------------------- Inversiones
+export type DatedFlow = { date: string; amount: number }; // + entra, − sale (en pesos)
+
+const yearsBetween = (a: string, b: string) => (Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / (365 * 864e5);
+
+/** VAN con fechas irregulares (XNPV), tasa anual en tanto por uno, descontando al primer flujo. */
+export function xnpv(rate: number, flows: DatedFlow[]) {
+  if (!flows.length) return 0;
+  const d0 = flows.reduce((m, f) => (f.date < m ? f.date : m), flows[0].date);
+  return flows.reduce((acc, f) => acc + f.amount / Math.pow(1 + rate, yearsBetween(d0, f.date)), 0);
+}
+
+/**
+ * TIR con fechas irregulares (XIRR). Devuelve null si no existe (todos los flujos del mismo signo
+ * o sin cambio de signo del VAN en el rango) y avisa si puede haber más de una solución.
+ */
+export function xirr(flows: DatedFlow[]): { rate: number | null; multiple: boolean } {
+  const nonZero = flows.filter((f) => f.amount !== 0).sort((a, b) => a.date.localeCompare(b.date));
+  if (!nonZero.some((f) => f.amount > 0) || !nonZero.some((f) => f.amount < 0)) return { rate: null, multiple: false };
+  let changes = 0;
+  for (let i = 1; i < nonZero.length; i++) if (Math.sign(nonZero[i].amount) !== Math.sign(nonZero[i - 1].amount)) changes++;
+  // Barrido de tasas para encontrar un cambio de signo del VAN y refinar por bisección.
+  const grid = [-0.99, -0.9, -0.75, -0.5, -0.25, -0.1, 0, 0.05, 0.1, 0.2, 0.35, 0.5, 0.75, 1, 1.5, 2, 3, 5, 10, 25, 100];
+  const roots: number[] = [];
+  for (let i = 1; i < grid.length; i++) {
+    let lo = grid[i - 1], hi = grid[i];
+    let flo = xnpv(lo, nonZero), fhi = xnpv(hi, nonZero);
+    if (!isFinite(flo) || !isFinite(fhi) || Math.sign(flo) === Math.sign(fhi)) continue;
+    for (let k = 0; k < 200 && hi - lo > 1e-10; k++) {
+      const mid = (lo + hi) / 2, fm = xnpv(mid, nonZero);
+      if (Math.sign(fm) === Math.sign(flo)) { lo = mid; flo = fm; } else { hi = mid; fhi = fm; }
+    }
+    roots.push((lo + hi) / 2);
+  }
+  return { rate: roots[0] ?? null, multiple: changes > 1 || roots.length > 1 };
+}
+
+export type InvestmentMovement = {
+  type: MType; direction: Dir; status: "pendiente" | "pagado" | "cobrado"; paid_on: string | null; amount_ars: number;
+};
+
+/** Indicadores de una inversión a partir de sus movimientos cobrados/pagados. */
+export function investmentSummary(
+  movs: InvestmentMovement[],
+  opts: { today: string; discountRatePct?: number | null; residualValue?: number | null; residualOn?: string | null },
+) {
+  const settled = movs.filter((m) => m.status !== "pendiente" && m.paid_on)
+    .sort((a, b) => a.paid_on!.localeCompare(b.paid_on!));
+  const invested = sum(settled.filter((m) => m.type === "inversion" && m.direction === "salida").map((m) => m.amount_ars));
+  const costs = sum(settled.filter((m) => m.direction === "salida" && m.type !== "inversion").map((m) => m.amount_ars));
+  const inflows = sum(settled.filter((m) => m.direction === "entrada").map((m) => m.amount_ars));
+  const netRecovered = inflows - costs;
+  const flows: DatedFlow[] = settled.map((m) => ({ date: m.paid_on!, amount: m.direction === "entrada" ? m.amount_ars : -m.amount_ars }));
+
+  // Recupero real: primera fecha en que el acumulado vuelve a ser ≥ 0.
+  let acc = 0, wasNegative = false, paybackOn: string | null = null;
+  for (const f of flows) {
+    acc += f.amount;
+    if (acc < 0) wasNegative = true;
+    else if (wasNegative && !paybackOn) paybackOn = f.date;
+  }
+  const remaining = Math.max(invested - netRecovered, 0);
+
+  // Estimación: ritmo neto de los últimos 6 meses (o desde el inicio si es más corto).
+  let monthsToPayback: number | null = null;
+  if (!paybackOn && remaining > 0 && flows.length) {
+    const start = flows[0].date;
+    const sixAgo = new Date(Date.parse(`${opts.today}T00:00:00Z`) - 182 * 864e5).toISOString().slice(0, 10);
+    const from = start > sixAgo ? start : sixAgo;
+    const months = Math.max(yearsBetween(from, opts.today) * 12, 1);
+    const recentNet = sum(settled.filter((m) => m.paid_on! >= from && m.type !== "inversion")
+      .map((m) => (m.direction === "entrada" ? m.amount_ars : -m.amount_ars)));
+    const perMonth = recentNet / months;
+    if (perMonth > 0) monthsToPayback = Math.round((remaining / perMonth) * 10) / 10;
+  }
+
+  const withResidual = opts.residualValue
+    ? [...flows, { date: opts.residualOn ?? opts.today, amount: opts.residualValue }]
+    : flows;
+  const rate = opts.discountRatePct == null ? null : opts.discountRatePct / 100;
+  return {
+    invested, costs, inflows, netRecovered, remaining,
+    recoveredPct: invested ? netRecovered / invested : null,
+    netCumulative: sum(flows.map((f) => f.amount)),
+    paybackOn, monthsToPayback,
+    npv: rate == null || !withResidual.length ? null : Math.round(xnpv(rate, withResidual) * 100) / 100,
+    irr: xirr(withResidual),
+    flows: withResidual,
+  };
+}

@@ -58,8 +58,12 @@ export type Movement = {
   status: Status; paid_on: string | null; category_id: string | null; description: string;
   amount: number; currency: Currency; fx_rate: number | null; amount_ars: number;
   account_id: string | null; payment_method: PaymentMethod | null; party_id: string | null;
-  receipt_path: string | null; receipt_name: string | null; notes: string | null;
+  receipt_path: string | null; receipt_name: string | null; notes: string | null; investment_id: string | null;
   created_at: string; created_by: string | null;
+};
+export type Investment = {
+  id: string; name: string; started_on: string; description: string | null; discount_rate: number | null;
+  residual_value: number | null; residual_on: string | null; status: "activa" | "cerrada";
 };
 export type Transfer = {
   id: string; occurred_on: string; from_account_id: string; to_account_id: string;
@@ -70,6 +74,7 @@ export const FIN_TABS = [
   { href: "/finanzas", label: "Resultados y caja" },
   { href: "/finanzas/movimientos", label: "Movimientos" },
   { href: "/finanzas/transferencias", label: "Transferencias" },
+  { href: "/finanzas/inversiones", label: "Inversiones" },
   { href: "/finanzas/configuracion", label: "Cuentas y categorías" },
 ];
 

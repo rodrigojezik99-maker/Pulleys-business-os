@@ -58,3 +58,38 @@ test("saldos en moneda de la cuenta y pendientes vencidos", () => {
   assert.equal(accountBalances([usd], movs, []).get("usd"), 100);
   assert.deepEqual(pending(movs, "2026-12-16"), { porCobrar: 500, porCobrarVencido: 500, porPagar: 80, porPagarVencido: 0 });
 });
+
+import { investmentSummary, xirr, xnpv } from "../src/modules/finanzas/calc.ts";
+
+test("XNPV y XIRR con flujos anuales coinciden con la fórmula clásica", () => {
+  const flows = [
+    { date: "2025-01-01", amount: -1000 },
+    { date: "2026-01-01", amount: 1100 },
+  ];
+  // 1100 / 1.1 − 1000 = 0 → la TIR es 10% anual
+  assert.ok(Math.abs(xnpv(0.1, flows)) < 1);
+  const r = xirr(flows);
+  assert.ok(r.rate != null && Math.abs(r.rate - 0.1) < 1e-4);
+  assert.equal(r.multiple, false);
+});
+
+test("XIRR no existe si todos los flujos tienen el mismo signo", () => {
+  assert.deepEqual(xirr([{ date: "2026-01-01", amount: -10 }, { date: "2026-02-01", amount: -5 }]), { rate: null, multiple: false });
+});
+
+test("recupero de una inversión con aportes, costos y cobros", () => {
+  const s = investmentSummary([
+    { type: "inversion", direction: "salida", status: "pagado", paid_on: "2026-01-10", amount_ars: 1000 },
+    { type: "inversion", direction: "salida", status: "pagado", paid_on: "2026-02-10", amount_ars: 200 },
+    { type: "gasto_operativo", direction: "salida", status: "pagado", paid_on: "2026-03-01", amount_ars: 100 },
+    { type: "ingreso", direction: "entrada", status: "cobrado", paid_on: "2026-03-15", amount_ars: 700 },
+    { type: "ingreso", direction: "entrada", status: "pendiente", paid_on: null, amount_ars: 9999 },
+  ], { today: "2026-06-30", discountRatePct: 50 });
+  assert.equal(s.invested, 1200);
+  assert.equal(s.netRecovered, 600);
+  assert.equal(s.remaining, 600);
+  assert.equal(s.recoveredPct, 0.5);
+  assert.equal(s.paybackOn, null);
+  assert.ok(s.monthsToPayback != null && s.monthsToPayback > 0);
+  assert.ok(s.npv != null && s.npv < 0);
+});

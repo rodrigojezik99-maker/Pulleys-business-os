@@ -4,13 +4,13 @@ import { Paperclip, Trash2 } from "lucide-react";
 import { Field, FormMessage, field, primaryButton } from "@/components/form";
 import { createClient } from "@/lib/supabase/client";
 import {
-  createPartyFromGym, saveAccount, saveCategory, saveMovement, saveParty, saveTransfer, settleMovement,
-  trashMovement, trashTransfer, updateCategory, type FormState,
+  createPartyFromGym, saveAccount, saveCategory, saveInvestment, saveMovement, saveParty, saveTransfer, settleMovement,
+  trashInvestment, trashMovement, trashTransfer, updateCategory, type FormState,
 } from "./actions";
 import {
   ACCOUNT_KINDS, ACCOUNT_KIND_LABEL, COST_BEHAVIORS, CURRENCIES, DIRECTION_HINT, FIXED_DIRECTION, MOVEMENT_TYPES,
   PARTY_KINDS, PARTY_KIND_LABEL, PAYMENT_METHODS, PAYMENT_METHOD_LABEL, TYPE_LABEL,
-  type Account, type Category, type Currency, type Direction, type Movement, type MovementType, type Party,
+  type Account, type Category, type Currency, type Direction, type Investment, type Movement, type MovementType, type Party,
 } from "./constants";
 
 const MAX_RECEIPT = 10 * 1024 * 1024;
@@ -26,7 +26,7 @@ async function uploadReceipt(file: File) {
   return { path, name: file.name.slice(0, 255) };
 }
 
-type Lookups = { accounts: Account[]; categories: Category[]; parties: Party[] };
+type Lookups = { accounts: Account[]; categories: Category[]; parties: Party[]; investments: Investment[] };
 
 export function MovementForm({ movement, lookups, today }: { movement?: Movement; lookups: Lookups; today: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveMovement, {});
@@ -166,6 +166,14 @@ export function MovementForm({ movement, lookups, today }: { movement?: Movement
             {movement?.receipt_name && <span className="text-xs text-fg-soft">Actual: {movement.receipt_name} (subí otro para reemplazarlo)</span>}
           </Field>
         </div>
+        {lookups.investments.length > 0 && (
+          <Field label="Atribuir a una inversión (para medir su recupero)">
+            <select name="investment_id" defaultValue={movement?.investment_id ?? ""} className={`${field} sm:max-w-sm`}>
+              <option value="">No</option>
+              {lookups.investments.filter((i) => i.status === "activa" || i.id === movement?.investment_id).map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+            </select>
+          </Field>
+        )}
         {account?.kind === "tarjeta_credito" && (
           <p className="text-xs text-fg-soft">Con tarjeta: el gasto cuenta en su período, pero la caja baja recién cuando registres el pago del resumen en Transferencias.</p>
         )}
@@ -374,5 +382,37 @@ export function ImportGymButton({ id, name }: { id: string; name: string }) {
   return (
     <button disabled={pending} onClick={() => start(() => createPartyFromGym(id))}
       className="rounded-full border border-line px-3 py-1 text-xs hover:border-brand">{pending ? "Agregando…" : `+ ${name}`}</button>
+  );
+}
+
+export function InvestmentForm({ investment, today }: { investment?: Investment; today: string }) {
+  const [state, action, pending] = useActionState<FormState, FormData>(saveInvestment, {});
+  return (
+    <form action={action} className="grid gap-4 rounded-xl border border-line bg-panel p-4 sm:grid-cols-2 lg:grid-cols-3">
+      <input type="hidden" name="id" value={investment?.id ?? ""} />
+      <Field label="Nombre *"><input name="name" required maxLength={120} placeholder="Ej.: Desarrollo app v2" defaultValue={investment?.name} className={field} /></Field>
+      <Field label="Fecha de inicio *"><input name="started_on" type="date" required defaultValue={investment?.started_on ?? today} className={field} /></Field>
+      <Field label="Estado">
+        <select name="status" defaultValue={investment?.status ?? "activa"} className={field}>
+          <option value="activa">Activa</option><option value="cerrada">Cerrada</option>
+        </select>
+      </Field>
+      <Field label="Tasa de descuento anual (%)"><input name="discount_rate" inputMode="decimal" placeholder="Ej.: 40" defaultValue={investment?.discount_rate ?? ""} className={field} /></Field>
+      <Field label="Valor residual estimado (ARS)"><input name="residual_value" inputMode="decimal" placeholder="Opcional" defaultValue={investment?.residual_value ?? ""} className={field} /></Field>
+      <Field label="Fecha del valor residual"><input name="residual_on" type="date" defaultValue={investment?.residual_on ?? ""} className={field} /></Field>
+      <Field label="Descripción" className="sm:col-span-2 lg:col-span-3"><textarea name="description" rows={2} maxLength={2000} defaultValue={investment?.description ?? ""} className={field} /></Field>
+      <div className="flex items-center gap-3 sm:col-span-2 lg:col-span-3">
+        <button disabled={pending} className={primaryButton}>{pending ? "Guardando…" : investment ? "Guardar" : "Crear inversión"}</button>
+        <FormMessage state={state} />
+      </div>
+    </form>
+  );
+}
+
+export function TrashInvestmentButton({ id, name }: { id: string; name: string }) {
+  const [pending, start] = useTransition();
+  return (
+    <button disabled={pending} onClick={() => { if (confirm(`¿Eliminar «${name}»? Los movimientos quedan, pero sin inversión asignada.`)) start(() => trashInvestment(id)); }}
+      className="flex items-center gap-1 rounded-lg px-3 py-2 text-sm text-fg-soft hover:text-danger"><Trash2 className="size-4" /> Eliminar</button>
   );
 }

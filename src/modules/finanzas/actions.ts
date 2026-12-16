@@ -14,11 +14,12 @@ const optText = (max: number) => z.preprocess(blank, z.string().trim().max(max).
 const optUuid = z.preprocess(blank, z.uuid().nullable());
 const optDate = z.preprocess(blank, z.iso.date().nullable());
 // Acepta "1.234,56" o "1234.56".
-const money = z.preprocess((v) => {
+const parseNumber = (v: unknown) => {
   if (typeof v !== "string") return v;
   const s = v.trim().replace(/\s/g, "");
   return s.includes(",") ? Number(s.replace(/\./g, "").replace(",", ".")) : Number(s);
-}, z.number({ error: "Importe inválido" }).finite().positive("El importe tiene que ser mayor a 0"));
+};
+const money = z.preprocess(parseNumber, z.number({ error: "Importe inválido" }).finite().positive("El importe tiene que ser mayor a 0"));
 const optMoney = z.preprocess(blank, money.nullable());
 const fail = (e: z.ZodError) => ({ error: e.issues[0]?.message ?? "Datos inválidos" });
 const done = (paths: string[] = []) => { revalidatePath("/finanzas", "layout"); for (const p of paths) revalidatePath(p); };
@@ -38,6 +39,7 @@ const MovementInput = z.object({
   account_id: optUuid,
   payment_method: z.preprocess(blank, z.enum(PAYMENT_METHODS).nullable()),
   party_id: optUuid,
+  investment_id: optUuid,
   settled: z.preprocess((v) => v === "on" || v === "true", z.boolean()),
   paid_on: optDate,
   due_date: optDate,
@@ -140,10 +142,7 @@ const AccountInput = z.object({
   name: z.string().trim().min(1, "Poné un nombre").max(80),
   kind: z.enum(ACCOUNT_KINDS),
   currency: z.enum(CURRENCIES),
-  opening_balance: z.preprocess((v) => (blank(v) === null ? "0" : v), z.preprocess((v) => {
-    const s = String(v).trim();
-    return s.includes(",") ? Number(s.replace(/\./g, "").replace(",", ".")) : Number(s);
-  }, z.number().finite())),
+  opening_balance: z.preprocess((v) => (blank(v) === null ? "0" : v), z.preprocess(parseNumber, z.number().finite())),
   opening_date: z.iso.date(),
   notes: optText(1000),
 });
@@ -212,4 +211,46 @@ export async function createPartyFromGym(gymId: string) {
   const { error } = await supabase.from("fin_parties").insert({ name: gym.name, kind: "cliente", gym_id: id });
   if (error) throw new Error("No se pudo crear el cliente.");
   done();
+}
+
+// ---------------------------------------------------------------- Inversiones
+const pct = z.preprocess((v) => {
+  if (blank(v) === null) return null;
+  return Number(String(v).replace(",", "."));
+}, z.number().finite().gt(-100).lt(1000).nullable());
+
+const InvestmentInput = z.object({
+  id: z.preprocess(blank, z.uuid().nullable()),
+  name: z.string().trim().min(1, "Poné un nombre").max(120),
+  started_on: z.iso.date({ error: "Poné la fecha de inicio" }),
+  description: optText(2000),
+  discount_rate: pct,
+  residual_value: z.preprocess(blank, z.preprocess(parseNumber, z.number().finite().min(0)).nullable()),
+  residual_on: optDate,
+  status: z.enum(["activa", "cerrada"]),
+});
+
+export async function saveInvestment(_prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = InvestmentInput.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return fail(parsed.error);
+  const { id, ...inv } = parsed.data;
+  const { supabase } = await requireMember();
+  if (id) {
+    const { error } = await supabase.from("fin_investments").update(inv).eq("id", id);
+    if (error) return { error: "No se pudo guardar la inversión." };
+    done([`/finanzas/inversiones/${id}`]);
+    return { ok: true };
+  }
+  const { data, error } = await supabase.from("fin_investments").insert(inv).select("id").single();
+  if (error) return { error: "No se pudo crear la inversión." };
+  done();
+  redirect(`/finanzas/inversiones/${data.id}`);
+}
+
+export async function trashInvestment(id: string) {
+  const { supabase } = await requireMember();
+  const { error } = await supabase.from("fin_investments").update({ deleted_at: new Date().toISOString() }).eq("id", z.uuid().parse(id));
+  if (error) throw new Error("No se pudo eliminar la inversión.");
+  done();
+  redirect("/finanzas/inversiones");
 }

@@ -12,6 +12,7 @@ const ENTITY: Record<string, { one: string; link?: (id: string) => string }> = {
   crm_deals: { one: "una oportunidad", link: (id) => `/crm/oportunidades/${id}` },
   crm_activities: { one: "una interacción del CRM" },
   fin_movements: { one: "un movimiento financiero", link: (id) => `/finanzas/movimientos/${id}` },
+  fin_investments: { one: "una inversión", link: (id) => `/finanzas/inversiones/${id}` },
   fin_transfers: { one: "una transferencia", link: () => "/finanzas/transferencias" },
   fin_accounts: { one: "una cuenta", link: () => "/finanzas/configuracion" },
   fin_categories: { one: "una categoría financiera", link: () => "/finanzas/configuracion" },

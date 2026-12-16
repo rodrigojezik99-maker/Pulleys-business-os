@@ -1,24 +1,28 @@
 import type { Db } from "@/lib/types";
-import type { Account, Category, Movement, MovementType, Party, Status, Transfer } from "./constants";
+import type { Account, Category, Investment, Movement, MovementType, Party, Status, Transfer } from "./constants";
 
 const num = <T extends Record<string, unknown>>(rows: T[], keys: (keyof T)[]) =>
   rows.map((r) => { const o = { ...r }; for (const k of keys) if (o[k] != null) (o[k] as unknown) = Number(o[k]); return o; });
 
+const INV_COLS = "id, name, started_on, description, discount_rate, residual_value, residual_on, status";
+
 export async function getLookups(supabase: Db) {
-  const [accounts, categories, parties] = await Promise.all([
+  const [accounts, categories, parties, investments] = await Promise.all([
     supabase.from("fin_accounts").select("id, name, kind, currency, opening_balance, opening_date, is_active, notes").is("deleted_at", null).order("name"),
     supabase.from("fin_categories").select("id, name, type, cost_behavior, is_active").is("deleted_at", null).order("name"),
     supabase.from("fin_parties").select("id, name, kind, tax_id, gym_id, notes").is("deleted_at", null).order("name"),
+    supabase.from("fin_investments").select(INV_COLS).is("deleted_at", null).order("started_on", { ascending: false }),
   ]);
-  for (const r of [accounts, categories, parties]) if (r.error) throw r.error;
+  for (const r of [accounts, categories, parties, investments]) if (r.error) throw r.error;
   return {
     accounts: num(accounts.data ?? [], ["opening_balance"]) as Account[],
     categories: (categories.data ?? []) as Category[],
     parties: (parties.data ?? []) as Party[],
+    investments: num(investments.data ?? [], ["discount_rate", "residual_value"]) as Investment[],
   };
 }
 
-const MOV_COLS = "id, type, direction, occurred_on, period, due_date, status, paid_on, category_id, description, amount, currency, fx_rate, amount_ars, account_id, payment_method, party_id, receipt_path, receipt_name, notes, created_at, created_by";
+const MOV_COLS = "id, type, direction, occurred_on, period, due_date, status, paid_on, category_id, description, amount, currency, fx_rate, amount_ars, account_id, payment_method, party_id, receipt_path, receipt_name, notes, investment_id, created_at, created_by";
 const toMov = (rows: Record<string, unknown>[]) => num(rows, ["amount", "fx_rate", "amount_ars"]) as unknown as Movement[];
 
 export type MovementFilter = {
@@ -78,4 +82,13 @@ export async function listWonGymsWithoutParty(supabase: Db) {
   const gyms = new Map<string, string>();
   for (const r of (won.data ?? []) as unknown as { gym: { id: string; name: string } }[]) if (!linked.has(r.gym.id)) gyms.set(r.gym.id, r.gym.name);
   return [...gyms].map(([id, name]) => ({ id, name }));
+}
+
+export async function listInvestmentMovements(supabase: Db, investmentId?: string) {
+  let q = supabase.from("fin_movements").select(MOV_COLS).is("deleted_at", null).not("investment_id", "is", null)
+    .order("occurred_on");
+  if (investmentId) q = q.eq("investment_id", investmentId);
+  const { data, error } = await q;
+  if (error) throw error;
+  return toMov(data ?? []);
 }
