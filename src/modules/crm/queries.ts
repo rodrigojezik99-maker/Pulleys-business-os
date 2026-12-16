@@ -14,13 +14,13 @@ export async function getLookups(supabase: Db) {
   };
 }
 
-export type PipelineCard = Deal & { gym: { id: string; name: string; city: string | null; instagram: string | null } };
+export type PipelineCard = Deal & { gym: { id: string; name: string; city: string | null; instagram: string | null; needs: string | null } };
 
 const DEAL_COLS = "id, gym_id, title, stage, owner_id, plan_id, expected_mrr, currency, expected_close, next_follow_up, last_activity_at, stage_changed_at, won_at, lost_at, lost_reason_id, lost_notes, sort_order, created_at";
 
 export async function listPipeline(supabase: Db, opts: { ownerId?: string; closedSinceISO?: string } = {}) {
   let q = supabase.from("crm_deals")
-    .select(`${DEAL_COLS}, gym:crm_gyms!inner(id, name, city, instagram, deleted_at)`)
+    .select(`${DEAL_COLS}, gym:crm_gyms!inner(id, name, city, instagram, needs, deleted_at)`)
     .is("deleted_at", null).is("gym.deleted_at", null)
     .order("sort_order").order("created_at", { ascending: false });
   if (opts.ownerId) q = q.eq("owner_id", opts.ownerId);

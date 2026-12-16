@@ -1,6 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
-import { moveDeal } from "./actions";
+import { moveDeal, setFollowUp } from "./actions";
 import { GROUPS, groupOf, type Lookup, type Stage } from "./constants";
 
 /** Cambiar la etapa de una oportunidad en un toque: selector de etapa + botón "Es cliente". */
@@ -57,5 +57,19 @@ export function StageQuick({ dealId, stage, lostReasons, size = "sm" }: {
       )}
       {error && <p className="text-xs text-danger">{error}</p>}
     </div>
+  );
+}
+
+/** Fecha del próximo paso editable en el lugar. Vacía en una oportunidad abierta = alerta. */
+export function FollowUpInput({ dealId, value, today }: { dealId: string; value: string | null; today: string }) {
+  const [pending, start] = useTransition();
+  const tone = !value ? "border-warn text-warn" : value < today ? "border-danger text-danger" : value === today ? "border-warn text-warn" : "border-line";
+  return (
+    <label className="flex items-center gap-1 text-xs text-fg-soft">
+      Próximo paso
+      <input type="date" defaultValue={value ?? ""} disabled={pending}
+        onChange={(e) => { const v = e.target.value || null; start(() => setFollowUp(dealId, v)); }}
+        className={`rounded-md border bg-bg px-1.5 py-0.5 text-xs disabled:opacity-60 ${tone}`} />
+    </label>
   );
 }

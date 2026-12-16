@@ -31,8 +31,8 @@ export function GymForm({ gym, sources, team, defaultOwner }: { gym?: Gym; sourc
             {team.map((p) => <option key={p.id} value={p.id}>{p.short_name || p.full_name}</option>)}
           </select>
         </Field>
-        <Field label="Fecha de ingreso"><input name="entered_on" type="date" defaultValue={gym?.entered_on ?? ""} className={field} /></Field>
-        <Field label="Necesidades identificadas" className="sm:col-span-2"><textarea name="needs" rows={3} defaultValue={gym?.needs ?? ""} className={field} /></Field>
+        <Field label="Fecha del primer contacto"><input name="entered_on" type="date" defaultValue={gym?.entered_on ?? ""} className={field} /></Field>
+        <Field label="Qué necesita" className="sm:col-span-2"><textarea name="needs" rows={3} defaultValue={gym?.needs ?? ""} className={field} /></Field>
         <Field label="Observaciones" className="sm:col-span-2"><textarea name="notes" rows={3} defaultValue={gym?.notes ?? ""} className={field} /></Field>
       </section>
 
@@ -52,39 +52,41 @@ function QuickProspectForm({ sources, team, defaultOwner }: { sources: Lookup[];
     <form action={action} className="space-y-4">
       <section className="grid gap-4 rounded-xl border border-line bg-panel p-4 sm:grid-cols-2">
         <Field label="Nombre del gimnasio *" className="sm:col-span-2"><input name="name" required autoFocus className={field} /></Field>
-        <Field label="Instagram"><input name="instagram" placeholder="@gimnasio" className={field} /></Field>
-        <Field label="Ciudad / zona"><input name="city" className={field} /></Field>
         <Field label="Contacto"><input name="contact_name" placeholder="Nombre del dueño o encargado" className={field} /></Field>
         <Field label="Teléfono"><input name="contact_phone" type="tel" className={field} /></Field>
+        <Field label="Email"><input name="contact_email" type="email" className={field} /></Field>
         <Field label="Cómo llegó">
           <select name="source_id" defaultValue="" className={field}>
             <option value="">Sin definir</option>
             {sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         </Field>
+        <Field label="Qué necesita" className="sm:col-span-2"><input name="needs" placeholder="Ej.: cobrar cuotas, controlar accesos…" className={field} /></Field>
         <Field label="Etapa">
           <select name="stage" defaultValue="nuevo" className={field}>
             {GROUPS.filter((g) => g.key !== "perdido").map((g) => <option key={g.key} value={g.stage}>{g.label}</option>)}
           </select>
         </Field>
+        <Field label="Responsable">
+          <select name="owner_id" defaultValue={defaultOwner} className={field}>
+            {team.map((p) => <option key={p.id} value={p.id}>{p.short_name || p.full_name}</option>)}
+          </select>
+        </Field>
+        <Field label="Fecha del próximo paso"><input name="next_follow_up" type="date" className={field} /></Field>
       </section>
 
       <details className="rounded-xl border border-line bg-panel p-4">
         <summary className="cursor-pointer text-sm font-medium">Más datos (opcional)</summary>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <Field label="Rol del contacto"><input name="contact_role" placeholder="Dueño, encargado…" className={field} /></Field>
-          <Field label="Email del contacto"><input name="contact_email" type="email" className={field} /></Field>
+          <Field label="Instagram del gimnasio"><input name="instagram" placeholder="@gimnasio" className={field} /></Field>
+          <Field label="Ciudad / zona"><input name="city" className={field} /></Field>
           <Field label="Instagram del contacto"><input name="contact_instagram" className={field} /></Field>
           <Field label="Dirección"><input name="address" className={field} /></Field>
           <Field label="Sitio web"><input name="website" type="url" placeholder="https://" className={field} /></Field>
           <Field label="Socios estimados"><input name="estimated_members" type="number" min={0} inputMode="numeric" className={field} /></Field>
           <Field label="Sistema actual"><input name="current_system" placeholder="Planilla, otro software…" className={field} /></Field>
-          <Field label="Responsable">
-            <select name="owner_id" defaultValue={defaultOwner} className={field}>
-              {team.map((p) => <option key={p.id} value={p.id}>{p.short_name || p.full_name}</option>)}
-            </select>
-          </Field>
-          <Field label="Fecha de ingreso"><input name="entered_on" type="date" className={field} /></Field>
+          <Field label="Fecha del primer contacto"><input name="entered_on" type="date" className={field} /></Field>
           <Field label="Observaciones" className="sm:col-span-2"><textarea name="notes" rows={3} className={field} /></Field>
         </div>
       </details>

@@ -60,7 +60,7 @@ export default async function GymPage({ params }: PageProps<"/crm/gimnasios/[id]
           </section>
 
           <section className="space-y-3">
-            <h2 className="font-semibold">Registrar interacción</h2>
+            <h2 className="font-semibold">Registrar interacción (llamada, reunión, mensaje…)</h2>
             <ActivityForm gymId={gym.id} deals={deals} />
           </section>
 
@@ -75,8 +75,8 @@ export default async function GymPage({ params }: PageProps<"/crm/gimnasios/[id]
                       <div className="rounded-lg border border-line bg-panel p-3">
                         <p className="text-xs text-fg-soft">{ACTIVITY_LABEL[t.a.type]} · {formatDateTime(t.a.occurred_at)} · {who(t.a.created_by)}</p>
                         <p className="mt-1 whitespace-pre-wrap">{t.a.summary}</p>
-                        {t.a.outcome && <p className="mt-1 text-fg-soft">Resultado: {t.a.outcome}</p>}
-                        {t.a.next_follow_up && <p className="mt-1 text-xs text-fg-soft">Próximo seguimiento: {formatDate(t.a.next_follow_up)}</p>}
+                        {t.a.outcome && <p className="mt-1 text-fg-soft">Se acordó: {t.a.outcome}</p>}
+                        {t.a.next_follow_up && <p className="mt-1 text-xs text-fg-soft">Próximo paso: {formatDate(t.a.next_follow_up)}</p>}
                       </div>
                     ) : (
                       <p className="text-fg-soft">

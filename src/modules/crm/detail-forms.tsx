@@ -22,13 +22,13 @@ export function ActivityForm({ gymId, deals }: { gymId: string; deals: Deal[] })
   return (
     <form ref={ref} action={action} className="grid gap-3 rounded-xl border border-line bg-panel p-4 sm:grid-cols-3">
       <input type="hidden" name="gym_id" value={gymId} />
-      <Field label="Tipo">
+      <Field label="Canal">
         <select name="type" defaultValue="llamada" className={field}>
           {ACTIVITY_TYPES.map((t) => <option key={t} value={t}>{ACTIVITY_LABEL[t]}</option>)}
         </select>
       </Field>
       <Field label="Cuándo"><input name="occurred_at" type="datetime-local" className={field} /></Field>
-      <Field label="Próximo seguimiento"><input name="next_follow_up" type="date" className={field} /></Field>
+      <Field label="Fecha del próximo paso"><input name="next_follow_up" type="date" className={field} /></Field>
       {openDeals.length > 1 && (
         <Field label="Oportunidad" className="sm:col-span-3">
           <select name="deal_id" className={field}>
@@ -37,8 +37,8 @@ export function ActivityForm({ gymId, deals }: { gymId: string; deals: Deal[] })
         </Field>
       )}
       {openDeals.length === 1 && <input type="hidden" name="deal_id" value={openDeals[0].id} />}
-      <Field label="Qué pasó *" className="sm:col-span-3"><textarea name="summary" rows={3} required className={field} /></Field>
-      <Field label="Resultado" className="sm:col-span-2"><input name="outcome" className={field} /></Field>
+      <Field label="Qué pidió o comentó *" className="sm:col-span-3"><textarea name="summary" rows={3} required className={field} /></Field>
+      <Field label="Qué se acordó" className="sm:col-span-2"><input name="outcome" className={field} /></Field>
       <div className="flex items-end">
         <button disabled={pending} className="w-full rounded-lg bg-brand px-4 py-2 text-sm font-medium text-brand-fg disabled:opacity-60">
           {pending ? "Guardando…" : "Registrar"}
@@ -114,7 +114,7 @@ export function DealEditor({ deal, team, plans, lostReasons }: { deal: Deal; tea
             <input name="expected_mrr" type="number" min={0} step="0.01" inputMode="decimal" defaultValue={deal.expected_mrr ?? ""} className={field} />
           </div>
         </Field>
-        <Field label="Próximo seguimiento"><input name="next_follow_up" type="date" defaultValue={deal.next_follow_up ?? ""} className={field} /></Field>
+        <Field label="Fecha del próximo paso"><input name="next_follow_up" type="date" defaultValue={deal.next_follow_up ?? ""} className={field} /></Field>
         <Field label="Cierre estimado"><input name="expected_close" type="date" defaultValue={deal.expected_close ?? ""} className={field} /></Field>
         <div className="flex items-end">
           <button disabled={pending} className="w-full rounded-lg border border-line px-4 py-2 text-sm font-medium hover:border-brand disabled:opacity-60">

@@ -62,7 +62,8 @@ export async function createProspect(_prev: FormState, formData: FormData): Prom
     });
   }
   const stage = z.enum(STAGES).exclude(["perdido"]).catch("nuevo").parse(raw.stage);
-  await supabase.from("crm_deals").insert({ gym_id: created.id, owner_id: g.owner_id ?? userId, stage });
+  const next_follow_up = z.iso.date().nullable().catch(null).parse(raw.next_follow_up || null);
+  await supabase.from("crm_deals").insert({ gym_id: created.id, owner_id: g.owner_id ?? userId, stage, next_follow_up });
 
   revalidatePath("/", "layout");
   redirect(`/crm/gimnasios/${created.id}`);
@@ -187,4 +188,13 @@ export async function addActivity(_prev: FormState, formData: FormData): Promise
   }
   revalidatePath("/", "layout");
   return { ok: true };
+}
+
+/** Cambia solo la fecha del próximo paso (desde la lista, sin abrir la ficha). */
+export async function setFollowUp(id: string, date: string | null) {
+  const { supabase } = await requireMember();
+  const next_follow_up = date ? z.iso.date().parse(date) : null;
+  const { error } = await supabase.from("crm_deals").update({ next_follow_up }).eq("id", z.uuid().parse(id));
+  if (error) throw new Error("No se pudo guardar la fecha.");
+  revalidatePath("/", "layout");
 }

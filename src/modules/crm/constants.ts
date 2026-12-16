@@ -106,10 +106,10 @@ export function formatMoney(amount: number | null | undefined, currency: "ARS" |
  * y las métricas siguen funcionando); cada grupo junta varias y, al elegirlo, guarda su etapa principal.
  */
 export const GROUPS = [
-  { key: "prospecto", label: "Prospecto", stage: "nuevo", stages: ["nuevo"] },
-  { key: "conversacion", label: "En conversación", stage: "contactado", stages: ["primer_contacto", "contactado", "calificado"] },
-  { key: "demo", label: "Demo", stage: "demo_pendiente", stages: ["demo_pendiente", "demo_realizada"] },
-  { key: "propuesta", label: "Propuesta enviada", stage: "propuesta_enviada", stages: ["propuesta_enviada", "negociacion"] },
+  { key: "nuevo", label: "Nuevo", stage: "nuevo", stages: ["nuevo"] },
+  { key: "contactado", label: "Contactado", stage: "contactado", stages: ["primer_contacto", "contactado", "calificado", "demo_pendiente", "demo_realizada"] },
+  { key: "propuesta", label: "Propuesta enviada", stage: "propuesta_enviada", stages: ["propuesta_enviada"] },
+  { key: "negociacion", label: "En negociación", stage: "negociacion", stages: ["negociacion"] },
   { key: "cliente", label: "Cliente", stage: "ganado", stages: ["ganado"] },
   { key: "perdido", label: "Perdido", stage: "perdido", stages: ["perdido"] },
 ] as const satisfies readonly { key: string; label: string; stage: Stage; stages: readonly Stage[] }[];

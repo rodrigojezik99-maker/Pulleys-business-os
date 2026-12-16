@@ -46,8 +46,8 @@ export default async function GymsPage({ searchParams }: PageProps<"/crm/gimnasi
               <th className="px-4 py-2 font-medium">Etapa</th>
               <th className="px-4 py-2 font-medium">Cómo llegó</th>
               <th className="px-4 py-2 font-medium">Responsable</th>
-              <th className="px-4 py-2 font-medium">Próximo seguimiento</th>
-              <th className="px-4 py-2 font-medium">Ingreso</th>
+              <th className="px-4 py-2 font-medium">Próximo paso</th>
+              <th className="px-4 py-2 font-medium">Primer contacto</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
