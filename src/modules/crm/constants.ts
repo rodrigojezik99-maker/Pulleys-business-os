@@ -1,6 +1,6 @@
 export const STAGES = [
-  "nuevo", "primer_contacto", "contactado", "calificado", "demo_pendiente",
-  "demo_realizada", "propuesta_enviada", "negociacion", "ganado", "perdido",
+  "nuevo", "primer_contacto", "contactado", "calificado", "primera_reunion", "demo_pendiente",
+  "demo_realizada", "propuesta_enviada", "negociacion", "periodo_prueba", "ganado", "perdido",
 ] as const;
 export type Stage = (typeof STAGES)[number];
 
@@ -9,10 +9,12 @@ export const STAGE_LABEL: Record<Stage, string> = {
   primer_contacto: "Primer contacto",
   contactado: "Contactado",
   calificado: "Calificado",
+  primera_reunion: "Primera reunión",
   demo_pendiente: "Demostración pendiente",
   demo_realizada: "Demostración realizada",
   propuesta_enviada: "Propuesta enviada",
   negociacion: "Negociación",
+  periodo_prueba: "Período de prueba",
   ganado: "Cliente ganado",
   perdido: "Cliente perdido",
 };
@@ -107,10 +109,11 @@ export function formatMoney(amount: number | null | undefined, currency: "ARS" |
  * y las métricas siguen funcionando); cada grupo junta varias y, al elegirlo, guarda su etapa principal.
  */
 export const GROUPS = [
-  { key: "nuevo", label: "Nuevo", stage: "nuevo", stages: ["nuevo"] },
-  { key: "contactado", label: "Contactado", stage: "contactado", stages: ["primer_contacto", "contactado", "calificado", "demo_pendiente", "demo_realizada"] },
-  { key: "propuesta", label: "Propuesta enviada", stage: "propuesta_enviada", stages: ["propuesta_enviada"] },
-  { key: "negociacion", label: "En negociación", stage: "negociacion", stages: ["negociacion"] },
+  { key: "contactado", label: "Contactado", stage: "contactado", stages: ["nuevo", "primer_contacto", "contactado", "calificado"] },
+  { key: "reunion", label: "Primera reunión", stage: "primera_reunion", stages: ["primera_reunion"] },
+  { key: "demo", label: "Demo", stage: "demo_pendiente", stages: ["demo_pendiente", "demo_realizada"] },
+  { key: "propuesta", label: "Propuesta enviada", stage: "propuesta_enviada", stages: ["propuesta_enviada", "negociacion"] },
+  { key: "prueba", label: "Período de prueba", stage: "periodo_prueba", stages: ["periodo_prueba"] },
   { key: "cliente", label: "Cliente", stage: "ganado", stages: ["ganado"] },
   { key: "perdido", label: "Perdido", stage: "perdido", stages: ["perdido"] },
 ] as const satisfies readonly { key: string; label: string; stage: Stage; stages: readonly Stage[] }[];

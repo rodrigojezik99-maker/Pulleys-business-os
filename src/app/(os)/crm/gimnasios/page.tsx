@@ -65,7 +65,7 @@ export default async function GymsPage({ searchParams }: PageProps<"/crm/gimnasi
               return (
                 <tr key={g.id} className="hover:bg-muted/50">
                   <td className="px-4 py-2">
-                    <Link href={`/crm/gimnasios/${g.id}`} className="font-medium hover:underline">{g.name}</Link>
+                    <Link href={`/crm/gimnasios/${g.id}`} title="Abrir ficha" className="font-medium text-brand hover:underline">{g.name} ›</Link>
                     <p className="text-xs text-fg-soft">{[g.city, g.instagram && `@${g.instagram}`].filter(Boolean).join(" · ")}</p>
                     <TagChips tags={tagMap.get(g.id)} />
                   </td>

@@ -5,10 +5,11 @@ import { requireMember } from "@/lib/supabase/server";
 import { getGym, getGymTags, getLookups } from "@/modules/crm/queries";
 import { TagChips } from "@/modules/crm/ui";
 import { listTeam } from "@/modules/tareas/queries";
-import { ACTIVITY_LABEL, STAGE_LABEL } from "@/modules/crm/constants";
-import { ActivityForm, ContactForm, DealEditor, NewDealButton, TrashContactButton, TrashGymButton } from "@/modules/crm/detail-forms";
+import { ACTIVITY_LABEL, groupOf, isOpen } from "@/modules/crm/constants";
+import { ActivityForm, ContactForm, DealEditor, GymNotesForm, NewDealButton, TrashContactButton, TrashGymButton } from "@/modules/crm/detail-forms";
+import { NextStepInline } from "@/modules/crm/stage-quick";
 import { GymForm } from "@/modules/crm/gym-form";
-import { formatDate, formatDateTime } from "@/lib/dates";
+import { formatDate, formatDateTime, todayISO } from "@/lib/dates";
 
 export const metadata: Metadata = { title: "Gimnasio" };
 
@@ -19,6 +20,8 @@ export default async function GymPage({ params }: PageProps<"/crm/gimnasios/[id]
   const tags = tagMap.get(id) ?? [];
   if (!data) notFound();
   const { gym, contacts, deals, activities, history } = data;
+  // La oportunidad principal: la abierta más reciente o, si no hay, la última.
+  const main = deals.find((d) => isOpen(d.stage)) ?? deals.find((d) => d.stage === "ganado") ?? deals[0];
   const who = (uid: string | null) => { const t = team.find((x) => x.id === uid); return t ? t.short_name || t.full_name : "Sistema"; };
 
   // Timeline unificado: interacciones y cambios de etapa.
@@ -48,11 +51,27 @@ export default async function GymPage({ params }: PageProps<"/crm/gimnasios/[id]
         </div>
       </div>
 
+      {main && (
+        <section className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-panel p-4 ${isOpen(main.stage) && !main.next_follow_up ? "border-warn" : "border-line"}`}>
+          <div>
+            <p className="text-xs uppercase tracking-wide text-fg-soft">Próxima acción</p>
+            <p className="text-sm">
+              <span className="font-medium">{groupOf(main.stage).label}</span>
+              {main.title && <span className="text-fg-soft"> · {main.title}</span>}
+              <span className="text-fg-soft"> · Responsable {who(main.owner_id)}</span>
+            </p>
+          </div>
+          {main.stage !== "perdido" && (
+            <NextStepInline key={`${main.next_step}|${main.next_follow_up}`} dealId={main.id} step={main.next_step} date={main.next_follow_up} today={todayISO()} />
+          )}
+        </section>
+      )}
+
       <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
         <div className="space-y-6">
           <section className="space-y-3">
             <div className="flex items-baseline justify-between">
-              <h2 className="font-semibold">Oportunidades</h2>
+              <h2 className="font-semibold">Oportunidades y propuestas</h2>
               <NewDealButton gymId={gym.id} />
             </div>
             {deals.map((d) => (
@@ -68,7 +87,7 @@ export default async function GymPage({ params }: PageProps<"/crm/gimnasios/[id]
           </section>
 
           <section className="space-y-3">
-            <h2 className="font-semibold">Historial</h2>
+            <h2 className="font-semibold">Historial de llamadas, reuniones y mensajes</h2>
             {timeline.length ? (
               <ol className="space-y-3 border-l border-line pl-4">
                 {timeline.map((t) => (
@@ -83,8 +102,8 @@ export default async function GymPage({ params }: PageProps<"/crm/gimnasios/[id]
                       </div>
                     ) : (
                       <p className="text-fg-soft">
-                        <span className="text-fg">{who(t.h.changed_by)}</span> {t.h.from_stage ? `movió de ${STAGE_LABEL[t.h.from_stage]} a ` : "creó la oportunidad en "}
-                        <span className="font-medium text-fg">{STAGE_LABEL[t.h.to_stage]}</span> · {formatDateTime(t.h.changed_at)}
+                        <span className="text-fg">{who(t.h.changed_by)}</span> {t.h.from_stage ? `movió de ${groupOf(t.h.from_stage).label} a ` : "creó la oportunidad en "}
+                        <span className="font-medium text-fg">{groupOf(t.h.to_stage).label}</span> · {formatDateTime(t.h.changed_at)}
                       </p>
                     )}
                   </li>
@@ -116,8 +135,13 @@ export default async function GymPage({ params }: PageProps<"/crm/gimnasios/[id]
             <ContactForm gymId={gym.id} />
           </section>
 
+          <section className="space-y-3 rounded-xl border border-line bg-panel p-4">
+            <h2 className="font-semibold">Necesidad y notas</h2>
+            <GymNotesForm id={gym.id} needs={gym.needs} notes={gym.notes} />
+          </section>
+
           <details className="rounded-xl border border-line bg-panel p-4">
-            <summary className="cursor-pointer font-semibold">Datos del gimnasio</summary>
+            <summary className="cursor-pointer font-semibold">Datos del gimnasio (dirección, web, socios, etiquetas…)</summary>
             <div className="mt-4"><GymForm gym={gym} sources={sources} team={team} defaultOwner={userId} tags={tags} /></div>
           </details>
         </div>

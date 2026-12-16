@@ -1,4 +1,5 @@
-import { STAGES, isOpen, type Stage } from "./constants";
+import { GROUPS, STAGES, isOpen, type Stage } from "./constants";
+import { computeFunnel } from "./funnel";
 import type { getMetricsData } from "./queries";
 
 type Data = Awaited<ReturnType<typeof getMetricsData>>;
@@ -60,7 +61,10 @@ export function computeMetrics(d: Data, fromISO: string, staleDays = 7, now = Da
     bySource.set(x.gym.source_id, v);
   }
 
+  const funnel = computeFunnel(d.deals, d.history, GROUPS, from);
+
   return {
+    funnel,
     newLeads: d.gyms.filter((g) => new Date(`${g.entered_on}T12:00:00Z`).getTime() >= from).length,
     activeDeals: open.length,
     byStage,

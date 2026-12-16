@@ -91,7 +91,9 @@ export async function updateGym(_prev: FormState, formData: FormData): Promise<F
   const id = z.uuid().parse(formData.get("id"));
   const parsed = GymFields.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message };
-  const { entered_on, ...g } = parsed.data;
+  const { entered_on, ...all } = parsed.data;
+  // Solo se actualizan los campos que vinieron en el formulario (necesidad y notas se editan aparte).
+  const g = Object.fromEntries(Object.entries(all).filter(([k]) => formData.has(k)));
   const { error } = await supabase.from("crm_gyms").update({ ...g, ...(entered_on ? { entered_on } : {}) }).eq("id", id);
   if (error) return { error: dbError(error) };
   await saveGymTags(supabase, id, formData.get("tags"));
@@ -160,6 +162,7 @@ const DealFields = z.object({
   expected_close: opt(z.iso.date()),
   next_follow_up: opt(z.iso.date()),
   next_step: text(300),
+  title: text(160),
 });
 
 export async function updateDeal(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -214,4 +217,18 @@ export async function setNextStep(input: z.input<typeof NextStep>) {
   const { error } = await supabase.from("crm_deals").update(patch).eq("id", id);
   if (error) throw new Error("No se pudo guardar el próximo paso.");
   revalidatePath("/", "layout");
+}
+
+const GymNotes = z.object({ id: z.uuid(), needs: text(4000), notes: text(8000) });
+
+/** Necesidad e interés + notas del gimnasio, editables desde la ficha sin abrir todos los datos. */
+export async function updateGymNotes(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { supabase } = await requireMember();
+  const parsed = GymNotes.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message };
+  const { id, ...patch } = parsed.data;
+  const { error } = await supabase.from("crm_gyms").update(patch).eq("id", id);
+  if (error) return { error: "No se pudo guardar." };
+  revalidatePath(`/crm/gimnasios/${id}`);
+  return { ok: true };
 }

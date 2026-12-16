@@ -32,9 +32,7 @@ export function GymForm({ gym, sources, team, defaultOwner, tags }: { gym?: Gym;
           </select>
         </Field>
         <Field label="Fecha del primer contacto"><input name="entered_on" type="date" defaultValue={gym?.entered_on ?? ""} className={field} /></Field>
-        <Field label="Qué necesita" className="sm:col-span-2"><textarea name="needs" rows={3} defaultValue={gym?.needs ?? ""} className={field} /></Field>
         <Field label="Etiquetas (separadas por coma)" className="sm:col-span-2"><input name="tags" placeholder="zona norte, crossfit, grande" defaultValue={tags?.join(", ") ?? ""} className={field} /></Field>
-        <Field label="Observaciones" className="sm:col-span-2"><textarea name="notes" rows={3} defaultValue={gym?.notes ?? ""} className={field} /></Field>
       </section>
 
       {state.error && <p className="text-sm text-danger">{state.error}</p>}
@@ -64,7 +62,7 @@ function QuickProspectForm({ sources, team, defaultOwner }: { sources: Lookup[];
         </Field>
         <Field label="Qué necesita" className="sm:col-span-2"><input name="needs" placeholder="Ej.: cobrar cuotas, controlar accesos…" className={field} /></Field>
         <Field label="Etapa">
-          <select name="stage" defaultValue="nuevo" className={field}>
+          <select name="stage" defaultValue="contactado" className={field}>
             {GROUPS.filter((g) => g.key !== "perdido").map((g) => <option key={g.key} value={g.stage}>{g.label}</option>)}
           </select>
         </Field>
