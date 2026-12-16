@@ -191,3 +191,82 @@ export function investmentSummary(
     flows: withResidual,
   };
 }
+
+// ---------------------------------------------------------------- Presupuesto
+export type BudgetRow = {
+  categoryId: string | null; type: MType; budget: number | null; actual: number;
+  deviation: number | null; deviationPct: number | null; alert: "excedido" | "bajo" | null;
+};
+
+/**
+ * Compara lo presupuestado con lo real de un mes. Alerta si un costo supera el presupuesto
+ * o un ingreso queda por debajo, más allá de la tolerancia (10% por defecto).
+ */
+export function budgetComparison(
+  movs: (Pick<CalcMovement, "type" | "amount_ars" | "category_id">)[],
+  categories: { id: string; type: MType }[],
+  budgets: { category_id: string; amount_ars: number }[],
+  tolerance = 0.1,
+): BudgetRow[] {
+  const typeOf = new Map(categories.map((c) => [c.id, c.type]));
+  const budgetOf = new Map(budgets.map((b) => [b.category_id, b.amount_ars]));
+  const keys = new Set<string>([...budgets.map((b) => b.category_id), ...movs.map((m) => m.category_id ?? `none:${m.type}`)]);
+  const rows: BudgetRow[] = [];
+  for (const key of keys) {
+    const isNone = key.startsWith("none:");
+    const type = (isNone ? key.slice(5) : typeOf.get(key)) as MType | undefined;
+    if (!type) continue;
+    const actual = sum(movs.filter((m) => (m.category_id ?? `none:${m.type}`) === key).map((m) => m.amount_ars));
+    const budget = isNone ? null : budgetOf.get(key) ?? null;
+    const deviation = budget == null ? null : actual - budget;
+    const deviationPct = budget ? (actual - budget) / budget : null;
+    let alert: BudgetRow["alert"] = null;
+    if (budget != null && budget > 0) {
+      if (type === "ingreso" && actual < budget * (1 - tolerance)) alert = "bajo";
+      if (type !== "ingreso" && actual > budget * (1 + tolerance)) alert = "excedido";
+    }
+    rows.push({ categoryId: isNone ? null : key, type, budget, actual, deviation, deviationPct, alert });
+  }
+  return rows;
+}
+
+// ---------------------------------------------------------------- Punto de equilibrio
+/**
+ * Punto de equilibrio con mezcla de ventas actual.
+ * unidades = cantidad vendida en el período (p. ej. gimnasios que pagaron abono).
+ */
+export function breakEven(i: { sales: number; variable: number; fixed: number; units?: number | null }) {
+  const mc = i.sales - i.variable;
+  const mcPct = i.sales > 0 ? mc / i.sales : null;
+  const salesBE = mcPct && mcPct > 0 ? i.fixed / mcPct : null;
+  const unitPrice = i.units ? i.sales / i.units : null;
+  const unitVariable = i.units ? i.variable / i.units : null;
+  const unitMC = unitPrice != null && unitVariable != null ? unitPrice - unitVariable : null;
+  const unitsBE = unitMC && unitMC > 0 ? i.fixed / unitMC : null;
+  return {
+    mcPct, salesBE, unitPrice, unitVariable, unitMC, unitsBE,
+    safetyMargin: salesBE != null && i.sales > 0 ? (i.sales - salesBE) / i.sales : null,
+  };
+}
+
+// ---------------------------------------------------------------- Proyección de caja
+/**
+ * Proyección mensual de caja: parte del saldo actual, suma lo pendiente con vencimiento en cada mes
+ * y un ritmo base de cobros y pagos recurrentes. El escenario ajusta los cobros recurrentes (±%).
+ */
+export function cashProjection(i: {
+  startBalance: number; months: string[]; baseIn: number; baseOut: number; scenarioPct: number;
+  pending: { month: string; amount: number }[]; // + a cobrar, − a pagar; meses pasados se asignan al primero
+}) {
+  let balance = i.startBalance;
+  return i.months.map((month, idx) => {
+    const pend = i.pending.filter((p) => (idx === 0 ? p.month <= month : p.month === month));
+    const pendIn = sum(pend.filter((p) => p.amount > 0).map((p) => p.amount));
+    const pendOut = -sum(pend.filter((p) => p.amount < 0).map((p) => p.amount));
+    const cobros = Math.round(i.baseIn * (1 + i.scenarioPct) * 100) / 100 + pendIn;
+    const pagos = i.baseOut + pendOut;
+    const start = balance;
+    balance = Math.round((balance + cobros - pagos) * 100) / 100;
+    return { month, start, cobros, pagos, end: balance };
+  });
+}

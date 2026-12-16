@@ -92,3 +92,9 @@ export async function listInvestmentMovements(supabase: Db, investmentId?: strin
   if (error) throw error;
   return toMov(data ?? []);
 }
+
+export async function listBudgets(supabase: Db, period: string) {
+  const { data, error } = await supabase.from("fin_budgets").select("category_id, amount_ars").eq("period", period).is("deleted_at", null);
+  if (error) throw error;
+  return num(data ?? [], ["amount_ars"]) as { category_id: string; amount_ars: number }[];
+}

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireMember } from "@/lib/supabase/server";
-import { getLookups, listAllForBalances } from "@/modules/finanzas/queries";
-import { accountBalances, addMonths, cashFlow, incomeStatement, monthOf, monthRange, pending } from "@/modules/finanzas/calc";
+import { getLookups, listAllForBalances, listBudgets } from "@/modules/finanzas/queries";
+import { accountBalances, addMonths, budgetComparison, cashFlow, incomeStatement, monthOf, monthRange, pending } from "@/modules/finanzas/calc";
 import { ACCOUNT_KIND_LABEL, formatAmount } from "@/modules/finanzas/constants";
 import { Card, FinHeader, Money, monthLabel, monthLong } from "@/modules/finanzas/ui";
 import { addDaysISO, formatDate, todayISO } from "@/lib/dates";
@@ -25,10 +25,16 @@ export default async function FinanzasPage({ searchParams }: PageProps<"/finanza
   const monthEnd = addDaysISO(addMonths(month, 1), -1);
   const yearStart = `${month.slice(0, 4)}-01-01`;
 
-  const [{ accounts, categories }, { movements, transfers }] = await Promise.all([getLookups(supabase), listAllForBalances(supabase)]);
+  const [{ accounts, categories }, { movements, transfers }, budgets] = await Promise.all([
+    getLookups(supabase), listAllForBalances(supabase), listBudgets(supabase, month),
+  ]);
   const byPeriod = (from: string, to: string) => movements.filter((m) => m.period >= from && m.period <= to);
 
   const r = incomeStatement(byPeriod(month, month), categories);
+  const budgetRows = budgetComparison(byPeriod(month, month), categories, budgets);
+  const budgetAlerts = budgetRows.filter((x) => x.alert).length;
+  const budgetedCosts = budgetRows.filter((x) => x.budget != null && x.type !== "ingreso").reduce((a, x) => a + x.budget!, 0);
+  const budgetedSales = budgetRows.filter((x) => x.budget != null && x.type === "ingreso").reduce((a, x) => a + x.budget!, 0);
   const prev = incomeStatement(byPeriod(addMonths(month, -1), addMonths(month, -1)), categories);
   const ytd = incomeStatement(byPeriod(yearStart, month), categories);
   const cash = cashFlow(movements, transfers, accounts, month, monthEnd);
@@ -160,7 +166,16 @@ export default async function FinanzasPage({ searchParams }: PageProps<"/finanza
           </section>
         </div>
       </div>
-      <p className="text-xs text-fg-soft">La comparación con presupuesto llega en la etapa 3 de Finanzas.</p>
+      <Link href={`/finanzas/presupuesto?mes=${month.slice(0, 7)}`} className="block rounded-xl border border-line bg-panel p-4 hover:border-brand">
+        <p className="font-semibold">Presupuesto de {monthLong(month)}</p>
+        {budgets.length ? (
+          <p className="text-sm text-fg-soft">
+            Ventas <Money value={r.ventas} className="text-fg" /> de <Money value={budgetedSales} /> presupuestadas · costos y gastos{" "}
+            <Money value={r.costosDirectos + r.gastosOperativos + r.impuestos} className="text-fg" /> de <Money value={budgetedCosts} />
+            {budgetAlerts ? <span className="text-danger"> · {budgetAlerts} desvío{budgetAlerts === 1 ? "" : "s"} de más del 10%</span> : <span className="text-ok"> · dentro de lo previsto</span>}
+          </p>
+        ) : <p className="text-sm text-fg-soft">Todavía no cargaste presupuesto para este mes.</p>}
+      </Link>
     </div>
   );
 }

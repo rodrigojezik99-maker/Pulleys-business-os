@@ -4,7 +4,7 @@ import { Paperclip, Trash2 } from "lucide-react";
 import { Field, FormMessage, field, primaryButton } from "@/components/form";
 import { createClient } from "@/lib/supabase/client";
 import {
-  createPartyFromGym, saveAccount, saveCategory, saveInvestment, saveMovement, saveParty, saveTransfer, settleMovement,
+  copyBudgetFromPrevious, createPartyFromGym, saveAccount, saveBudget, saveCategory, saveInvestment, saveMovement, saveParty, saveTransfer, settleMovement,
   trashInvestment, trashMovement, trashTransfer, updateCategory, type FormState,
 } from "./actions";
 import {
@@ -414,5 +414,65 @@ export function TrashInvestmentButton({ id, name }: { id: string; name: string }
   return (
     <button disabled={pending} onClick={() => { if (confirm(`¿Eliminar «${name}»? Los movimientos quedan, pero sin inversión asignada.`)) start(() => trashInvestment(id)); }}
       className="flex items-center gap-1 rounded-lg px-3 py-2 text-sm text-fg-soft hover:text-danger"><Trash2 className="size-4" /> Eliminar</button>
+  );
+}
+
+export type BudgetLine = { id: string; name: string; type: MovementType; budget: number | null; actual: number; alert: "excedido" | "bajo" | null };
+
+export function BudgetForm({ period, lines, children }: { period: string; lines: BudgetLine[]; children?: React.ReactNode }) {
+  const [state, action, pending] = useActionState<FormState, FormData>(saveBudget, {});
+  const fmt = (n: number) => new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format(n);
+  const groups = MOVEMENT_TYPES.filter((t) => lines.some((l) => l.type === t));
+  return (
+    <form action={action} className="space-y-4">
+      <input type="hidden" name="period" value={period} />
+      {groups.map((t) => (
+        <div key={t} className="overflow-x-auto rounded-xl border border-line bg-panel">
+          <table className="w-full min-w-[560px] text-sm">
+            <thead className="bg-muted text-left text-fg-soft">
+              <tr>
+                <th className="px-3 py-2 font-medium">{TYPE_LABEL[t]}</th>
+                <th className="w-40 px-3 py-2 font-medium">Presupuesto</th>
+                <th className="px-3 py-2 text-right font-medium">Real</th>
+                <th className="px-3 py-2 text-right font-medium">Desvío</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {lines.filter((l) => l.type === t).map((l) => {
+                const dev = l.budget != null ? l.actual - l.budget : null;
+                return (
+                  <tr key={l.id}>
+                    <td className="px-3 py-1.5">{l.name}</td>
+                    <td className="px-3 py-1.5">
+                      <input name={`b_${l.id}`} inputMode="decimal" defaultValue={l.budget ?? ""} placeholder="—"
+                        className="w-full rounded-md border border-line bg-bg px-2 py-1 text-right tabular-nums outline-none focus:border-brand" />
+                    </td>
+                    <td className="px-3 py-1.5 text-right tabular-nums">{fmt(l.actual)}</td>
+                    <td className={`px-3 py-1.5 text-right tabular-nums ${l.alert ? "font-medium text-danger" : "text-fg-soft"}`}>
+                      {dev == null ? "—" : `${dev > 0 ? "+" : ""}${fmt(dev)}`}
+                      {l.budget ? ` (${dev! > 0 ? "+" : ""}${Math.round((dev! / l.budget) * 100)}%)` : ""}
+                      {l.alert && <span className="ml-1">⚠</span>}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ))}
+      <div className="flex flex-wrap items-center gap-3">
+        <button disabled={pending} className={primaryButton}>{pending ? "Guardando…" : "Guardar presupuesto"}</button>
+        {children}
+        <FormMessage state={state} />
+      </div>
+    </form>
+  );
+}
+
+export function CopyBudgetButton({ period, previous }: { period: string; previous: string }) {
+  const [pending, start] = useTransition();
+  return (
+    <button type="button" disabled={pending} onClick={() => start(() => copyBudgetFromPrevious(period, previous))}
+      className="rounded-lg border border-line px-3 py-2 text-sm">{pending ? "Copiando…" : "Copiar del mes anterior"}</button>
   );
 }

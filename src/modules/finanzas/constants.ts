@@ -75,6 +75,8 @@ export const FIN_TABS = [
   { href: "/finanzas/movimientos", label: "Movimientos" },
   { href: "/finanzas/transferencias", label: "Transferencias" },
   { href: "/finanzas/inversiones", label: "Inversiones" },
+  { href: "/finanzas/presupuesto", label: "Presupuesto" },
+  { href: "/finanzas/proyeccion", label: "Equilibrio y proyección" },
   { href: "/finanzas/configuracion", label: "Cuentas y categorías" },
 ];
 

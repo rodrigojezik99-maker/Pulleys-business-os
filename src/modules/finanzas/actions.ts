@@ -254,3 +254,47 @@ export async function trashInvestment(id: string) {
   done();
   redirect("/finanzas/inversiones");
 }
+
+// ---------------------------------------------------------------- Presupuesto
+const periodSchema = z.string().regex(/^\d{4}-\d{2}-01$/);
+
+/** Guarda el presupuesto de un mes: campos "b_<categoría>"; vacío = sin presupuesto. */
+export async function saveBudget(_prev: FormState, formData: FormData): Promise<FormState> {
+  const period = periodSchema.safeParse(formData.get("period"));
+  if (!period.success) return { error: "Período inválido" };
+  const upserts: { period: string; category_id: string; amount_ars: number }[] = [];
+  const clears: string[] = [];
+  for (const [k, v] of formData.entries()) {
+    if (!k.startsWith("b_")) continue;
+    const category_id = z.uuid().safeParse(k.slice(2));
+    if (!category_id.success) continue;
+    if (typeof v !== "string" || v.trim() === "") { clears.push(category_id.data); continue; }
+    const n = parseNumber(v);
+    if (typeof n !== "number" || !Number.isFinite(n) || n < 0) return { error: `Importe inválido: ${v}` };
+    upserts.push({ period: period.data, category_id: category_id.data, amount_ars: n });
+  }
+  const { supabase } = await requireMember();
+  if (upserts.length) {
+    const { error } = await supabase.from("fin_budgets").upsert(upserts, { onConflict: "period,category_id" });
+    if (error) return { error: "No se pudo guardar el presupuesto." };
+  }
+  if (clears.length) {
+    const { error } = await supabase.from("fin_budgets").delete().eq("period", period.data).in("category_id", clears);
+    if (error) return { error: "No se pudo guardar el presupuesto." };
+  }
+  done();
+  return { ok: true };
+}
+
+export async function copyBudgetFromPrevious(period: string, previous: string) {
+  const to = periodSchema.parse(period), from = periodSchema.parse(previous);
+  const { supabase } = await requireMember();
+  const { data, error } = await supabase.from("fin_budgets").select("category_id, amount_ars").eq("period", from).is("deleted_at", null);
+  if (error) throw new Error("No se pudo leer el presupuesto anterior.");
+  if (data?.length) {
+    const { error: e2 } = await supabase.from("fin_budgets")
+      .upsert(data.map((b) => ({ period: to, category_id: b.category_id, amount_ars: b.amount_ars })), { onConflict: "period,category_id" });
+    if (e2) throw new Error("No se pudo copiar el presupuesto.");
+  }
+  done();
+}

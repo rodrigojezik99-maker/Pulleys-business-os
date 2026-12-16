@@ -93,3 +93,43 @@ test("recupero de una inversión con aportes, costos y cobros", () => {
   assert.ok(s.monthsToPayback != null && s.monthsToPayback > 0);
   assert.ok(s.npv != null && s.npv < 0);
 });
+
+import { breakEven, budgetComparison, cashProjection } from "../src/modules/finanzas/calc.ts";
+
+test("presupuesto: alerta por gasto excedido e ingreso bajo", () => {
+  const cats = [{ id: "ab", type: "ingreso" as const }, { id: "sw", type: "gasto_operativo" as const }, { id: "pub", type: "gasto_operativo" as const }];
+  const rows = budgetComparison(
+    [
+      { type: "ingreso", amount_ars: 800, category_id: "ab" },
+      { type: "gasto_operativo", amount_ars: 120, category_id: "sw" },
+      { type: "gasto_operativo", amount_ars: 50, category_id: "pub" },
+      { type: "gasto_operativo", amount_ars: 30, category_id: null },
+    ],
+    cats,
+    [{ category_id: "ab", amount_ars: 1000 }, { category_id: "sw", amount_ars: 100 }, { category_id: "pub", amount_ars: 100 }],
+  );
+  const by = (id: string | null) => rows.find((r) => r.categoryId === id)!;
+  assert.equal(by("ab").alert, "bajo");
+  assert.equal(by("sw").alert, "excedido");
+  assert.equal(by("pub").alert, null);
+  assert.equal(by(null).actual, 30);
+});
+
+test("punto de equilibrio en ventas y unidades", () => {
+  const b = breakEven({ sales: 10000, variable: 2000, fixed: 4000, units: 10 });
+  assert.equal(b.mcPct, 0.8);
+  assert.equal(b.salesBE, 5000);
+  assert.equal(b.unitMC, 800);
+  assert.equal(b.unitsBE, 5);
+  assert.equal(b.safetyMargin, 0.5);
+  assert.equal(breakEven({ sales: 0, variable: 0, fixed: 100 }).salesBE, null);
+});
+
+test("proyección de caja con pendientes y escenario", () => {
+  const rows = cashProjection({
+    startBalance: 1000, months: ["2027-01-01", "2027-02-01"], baseIn: 500, baseOut: 400, scenarioPct: -0.2,
+    pending: [{ month: "2026-12-01", amount: 300 }, { month: "2027-02-01", amount: -100 }],
+  });
+  assert.deepEqual(rows[0], { month: "2027-01-01", start: 1000, cobros: 700, pagos: 400, end: 1300 });
+  assert.deepEqual(rows[1], { month: "2027-02-01", start: 1300, cobros: 400, pagos: 500, end: 1200 });
+});
