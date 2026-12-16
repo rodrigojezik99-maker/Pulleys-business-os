@@ -50,7 +50,7 @@ export default async function GymsPage({ searchParams }: PageProps<"/crm/gimnasi
           </thead>
           <tbody className="divide-y divide-line">
             {gyms.map((g) => {
-              const deal = g.deals.find((d) => isOpen(d.stage)) ?? g.deals[0];
+              const deal = g.deals.find((d) => isOpen(d.stage)) ?? g.deals.find((d) => d.stage === "ganado") ?? g.deals[0];
               const contact = g.contacts.find((c) => c.is_primary) ?? g.contacts[0];
               const fu = deal?.next_follow_up;
               return (
@@ -60,7 +60,7 @@ export default async function GymsPage({ searchParams }: PageProps<"/crm/gimnasi
                     <p className="text-xs text-fg-soft">{[g.city, g.instagram && `@${g.instagram}`].filter(Boolean).join(" · ")}</p>
                   </td>
                   <td className="px-4 py-2">{contact ? <>{contact.name}<p className="text-xs text-fg-soft">{contact.phone || contact.email}</p></> : <span className="text-fg-soft">—</span>}</td>
-                  <td className="px-4 py-2">{deal ? STAGE_LABEL[deal.stage] : "—"}</td>
+                  <td className={`px-4 py-2 ${deal?.stage === "ganado" ? "font-medium text-ok" : ""}`}>{deal ? (deal.stage === "ganado" ? "✓ Cliente" : STAGE_LABEL[deal.stage]) : "—"}</td>
                   <td className="px-4 py-2">{name(g.owner_id)}</td>
                   <td className={`px-4 py-2 ${fu && fu < today ? "font-medium text-danger" : ""}`}>{fu ? formatDate(fu) : "—"}</td>
                   <td className="px-4 py-2 text-fg-soft">{formatDate(g.entered_on)}</td>

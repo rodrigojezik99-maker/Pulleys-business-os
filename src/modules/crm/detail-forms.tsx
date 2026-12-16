@@ -5,6 +5,7 @@ import { addActivity, addContact, addDeal, moveDeal, trashContact, trashGym, upd
 import { ACTIVITY_LABEL, ACTIVITY_TYPES, STAGES, STAGE_LABEL, type Deal, type Lookup, type Plan, type Stage } from "./constants";
 import type { Profile } from "@/lib/types";
 import { Field, field } from "./ui";
+import { formatDate } from "@/lib/dates";
 
 function useResetOnOk(state: FormState) {
   const ref = useRef<HTMLFormElement>(null);
@@ -15,7 +16,8 @@ function useResetOnOk(state: FormState) {
 export function ActivityForm({ gymId, deals }: { gymId: string; deals: Deal[] }) {
   const [state, action, pending] = useActionState<FormState, FormData>(addActivity, {});
   const ref = useResetOnOk(state);
-  const openDeals = deals.filter((d) => d.stage !== "ganado" && d.stage !== "perdido");
+  // Los clientes (ganados) también reciben seguimiento: solo se excluyen las perdidas.
+  const openDeals = deals.filter((d) => d.stage !== "perdido");
   return (
     <form ref={ref} action={action} className="grid gap-3 rounded-xl border border-line bg-panel p-4 sm:grid-cols-3">
       <input type="hidden" name="gym_id" value={gymId} />
@@ -29,7 +31,7 @@ export function ActivityForm({ gymId, deals }: { gymId: string; deals: Deal[] })
       {openDeals.length > 1 && (
         <Field label="Oportunidad" className="sm:col-span-3">
           <select name="deal_id" className={field}>
-            {openDeals.map((d) => <option key={d.id} value={d.id}>{d.title || STAGE_LABEL[d.stage]}</option>)}
+            {openDeals.map((d) => <option key={d.id} value={d.id}>{d.title || (d.stage === "ganado" ? "Cliente" : STAGE_LABEL[d.stage])}</option>)}
           </select>
         </Field>
       )}
@@ -88,6 +90,22 @@ export function DealEditor({ deal, team, plans, lostReasons }: { deal: Deal; tea
 
   return (
     <div className="space-y-3 rounded-xl border border-line bg-panel p-4">
+      {deal.stage === "ganado" ? (
+        <p className="rounded-lg bg-ok/15 px-3 py-2 text-sm font-medium text-ok">
+          ✓ Es cliente{deal.won_at ? ` desde el ${formatDate(deal.won_at.slice(0, 10))}` : ""}
+        </p>
+      ) : deal.stage !== "perdido" && (
+        <div className="flex flex-wrap gap-2">
+          <button type="button" disabled={moving} onClick={() => changeStage("ganado")}
+            className="rounded-lg bg-ok px-4 py-2 text-sm font-semibold text-black disabled:opacity-60">
+            ✓ Ya es cliente
+          </button>
+          <button type="button" disabled={moving} onClick={() => changeStage("perdido")}
+            className="rounded-lg border border-line px-4 py-2 text-sm text-fg-soft hover:border-danger hover:text-danger disabled:opacity-60">
+            Se perdió
+          </button>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm text-fg-soft">Etapa</span>
         <select value={deal.stage} disabled={moving} onChange={(e) => changeStage(e.target.value as Stage)}

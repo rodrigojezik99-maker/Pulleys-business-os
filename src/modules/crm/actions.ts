@@ -177,6 +177,13 @@ export async function addActivity(_prev: FormState, formData: FormData): Promise
   const when = occurred_at ? new Date(`${occurred_at}:00-03:00`).toISOString() : undefined;
   const { error } = await supabase.from("crm_activities").insert({ ...a, ...(when ? { occurred_at: when } : {}) });
   if (error) return { error: "No se pudo registrar la interacción." };
+  // El trigger de la base solo toca oportunidades abiertas. Con un cliente (ganado) se sigue
+  // trabajando después de la venta, así que su último contacto y próximo paso se actualizan acá.
+  if (a.deal_id) {
+    await supabase.from("crm_deals")
+      .update({ last_activity_at: when ?? new Date().toISOString(), ...(a.next_follow_up ? { next_follow_up: a.next_follow_up } : {}) })
+      .eq("id", a.deal_id).eq("stage", "ganado");
+  }
   revalidatePath("/", "layout");
   return { ok: true };
 }

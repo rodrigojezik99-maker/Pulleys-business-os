@@ -11,7 +11,7 @@ import type { PipelineCard } from "./queries";
 import type { Profile } from "@/lib/types";
 import { formatDate, todayISO } from "@/lib/dates";
 
-function Card({ deal, owner, dragging }: { deal: PipelineCard; owner?: Profile; dragging?: boolean }) {
+function Card({ deal, owner, dragging, onMove }: { deal: PipelineCard; owner?: Profile; dragging?: boolean; onMove: (id: string, to: Stage) => void }) {
   const { attributes, listeners, setNodeRef, transform } = useDraggable({ id: deal.id });
   const today = todayISO();
   const overdue = deal.next_follow_up && deal.next_follow_up < today;
@@ -34,6 +34,12 @@ function Card({ deal, owner, dragging }: { deal: PipelineCard; owner?: Profile; 
           </span>
         )}
       </div>
+      {/* En el celular arrastrar hasta "Cliente ganado" es incómodo: se puede mover desde acá. */}
+      <select aria-label="Mover a etapa" value={deal.stage} onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}
+        onChange={(e) => onMove(deal.id, e.target.value as Stage)}
+        className="mt-2 w-full rounded-md border border-line bg-bg px-2 py-1 text-xs text-fg-soft">
+        {STAGES.map((s) => <option key={s} value={s}>{s === deal.stage ? `Etapa: ${STAGE_LABEL[s]}` : `Mover a ${STAGE_LABEL[s]}`}</option>)}
+      </select>
     </div>
   );
 }
@@ -66,8 +72,10 @@ export function PipelineBoard({ deals, team, lostReasons }: { deals: PipelineCar
   const owner = (id: string | null) => team.find((p) => p.id === id);
 
   function onDragEnd(e: DragEndEvent) {
-    const id = String(e.active.id);
-    const to = e.over?.id as Stage | undefined;
+    move(String(e.active.id), e.over?.id as Stage | undefined);
+  }
+
+  function move(id: string, to: Stage | undefined) {
     const deal = deals.find((d) => d.id === id);
     if (!to || !deal || deal.stage === to) return;
     if (to === "perdido") { setPendingLost(id); return; }
@@ -99,7 +107,7 @@ export function PipelineBoard({ deals, team, lostReasons }: { deals: PipelineCar
             const col = optimistic.filter((d) => d.stage === s);
             return (
               <Column key={s} stage={s} count={col.length}>
-                {col.map((d) => <Card key={d.id} deal={d} owner={owner(d.owner_id)} />)}
+                {col.map((d) => <Card key={d.id} deal={d} owner={owner(d.owner_id)} onMove={move} />)}
               </Column>
             );
           })}

@@ -30,7 +30,10 @@ export default async function GymPage({ params }: PageProps<"/crm/gimnasios/[id]
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <Link href="/crm/gimnasios" className="text-sm text-fg-soft">← Gimnasios</Link>
-          <h1 className="text-2xl font-semibold">{gym.name}</h1>
+          <h1 className="text-2xl font-semibold">
+            {gym.name}
+            {deals.some((d) => d.stage === "ganado") && <span className="ml-2 rounded-full bg-ok/15 px-2 py-0.5 align-middle text-xs font-medium text-ok">Cliente</span>}
+          </h1>
           <p className="text-sm text-fg-soft">
             {[gym.city, gym.instagram && `@${gym.instagram}`, `Ingresó ${formatDate(gym.entered_on)}`, `Responsable ${who(gym.owner_id)}`].filter(Boolean).join(" · ")}
           </p>
