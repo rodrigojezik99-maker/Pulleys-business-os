@@ -20,13 +20,15 @@ const GoalInput = z.object({
   current: optNum,
   unit: optText(40),
   notes: optText(5000),
+  area: optText(40),
+  area_color: z.preprocess((v) => (v ? v : null), z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable()),
 });
 
 function parse(formData: FormData) {
   const parsed = GoalInput.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Revisá los datos." } as const;
-  const { current, ...rest } = parsed.data;
-  return { data: { ...rest, current: current ?? 0 } } as const;
+  const { current, area, area_color, ...rest } = parsed.data;
+  return { data: { ...rest, current: current ?? 0, area, area_color: area ? area_color : null } } as const;
 }
 
 function dbError(message: string) {

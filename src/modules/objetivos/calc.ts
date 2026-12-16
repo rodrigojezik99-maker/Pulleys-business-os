@@ -18,8 +18,31 @@ export const STATUS_LABEL: Record<GoalStatus, string> = { en_curso: "En curso", 
 export type Goal = {
   id: string; title: string; horizon: Horizon; due_date: string; parent_id: string | null;
   target: number | null; current: number; unit: string | null; status: GoalStatus; notes: string | null;
-  created_at: string;
+  area: string | null; area_color: string | null; created_at: string;
 };
+
+/** Colores para las áreas (se elige uno al crear un área nueva). */
+// Paleta de Pulleys OS: lima de la marca, sus variantes y los tonos de estado de la app.
+export const AREA_COLORS = ["#c0dc45", "#e3f08f", "#7f9a2a", "#4ade80", "#fbbf24", "#f87171", "#f2f5f0", "#a9b3ad"] as const;
+
+/** Áreas ya usadas, con su color (la última elección gana). */
+export function areasOf(goals: Goal[]) {
+  const m = new Map<string, string>();
+  for (const g of goals) if (g.area) m.set(g.area, g.area_color ?? AREA_COLORS[AREA_COLORS.length - 1]);
+  return [...m].map(([name, color]) => ({ name, color })).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Todos los objetivos que aportan a `goal`, directa o indirectamente. */
+export function descendants(goal: Goal, all: Goal[]) {
+  const out: Goal[] = [];
+  const seen = new Set([goal.id]);
+  const queue = [goal.id];
+  while (queue.length) {
+    const id = queue.shift()!;
+    for (const g of all) if (g.parent_id === id && !seen.has(g.id)) { seen.add(g.id); out.push(g); queue.push(g.id); }
+  }
+  return out;
+}
 
 /** Fecha límite sugerida: hoy + el plazo del horizonte (YYYY-MM-DD). */
 export function defaultDueDate(horizon: Horizon, todayIso: string) {

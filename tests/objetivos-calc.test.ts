@@ -1,11 +1,11 @@
 // Ejecutar: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chainUp, defaultDueDate, possibleParents, progressOf, type Goal } from "../src/modules/objetivos/calc.ts";
+import { areasOf, chainUp, descendants, defaultDueDate, possibleParents, progressOf, type Goal } from "../src/modules/objetivos/calc.ts";
 
 const g = (id: string, over: Partial<Goal> = {}): Goal => ({
   id, title: id, horizon: "mensual", due_date: "2027-01-16", parent_id: null, target: null, current: 0,
-  unit: null, status: "en_curso", notes: null, created_at: "2026-12-16T12:00:00Z", ...over,
+  unit: null, status: "en_curso", notes: null, area: null, area_color: null, created_at: "2026-12-16T12:00:00Z", ...over,
 });
 
 test("fecha sugerida suma el plazo del horizonte y respeta fin de mes", () => {
@@ -33,4 +33,10 @@ test("avance: meta medible, o promedio de los que aportan", () => {
 test("cadena hacia arriba", () => {
   const all = [g("a", { horizon: "anual" }), g("t", { horizon: "trimestral", parent_id: "a" }), g("m", { parent_id: "t" })];
   assert.deepEqual(chainUp(all[2], all).map((x) => x.id), ["t", "a"]);
+});
+
+test("descendientes y áreas", () => {
+  const all = [g("a", { horizon: "anual", area: "Mentoring", area_color: "#22c55e" }), g("t", { horizon: "trimestral", parent_id: "a" }), g("m", { parent_id: "t", area: "Personal", area_color: "#9ca3af" })];
+  assert.deepEqual(descendants(all[0], all).map((x) => x.id), ["t", "m"]);
+  assert.deepEqual(areasOf(all), [{ name: "Mentoring", color: "#22c55e" }, { name: "Personal", color: "#9ca3af" }]);
 });
