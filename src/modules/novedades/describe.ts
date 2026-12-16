@@ -11,6 +11,11 @@ const ENTITY: Record<string, { one: string; link?: (id: string) => string }> = {
   crm_contacts: { one: "un contacto" },
   crm_deals: { one: "una oportunidad", link: (id) => `/crm/oportunidades/${id}` },
   crm_activities: { one: "una interacción del CRM" },
+  fin_movements: { one: "un movimiento financiero", link: (id) => `/finanzas/movimientos/${id}` },
+  fin_transfers: { one: "una transferencia", link: () => "/finanzas/transferencias" },
+  fin_accounts: { one: "una cuenta", link: () => "/finanzas/configuracion" },
+  fin_categories: { one: "una categoría financiera", link: () => "/finanzas/configuracion" },
+  fin_parties: { one: "un cliente o proveedor", link: () => "/finanzas/configuracion" },
   processes: { one: "un proceso", link: (id) => `/equipo/procesos/${id}` },
   tags: { one: "una etiqueta" },
   entity_tags: { one: "una etiqueta" },
@@ -21,7 +26,7 @@ const ENTITY: Record<string, { one: string; link?: (id: string) => string }> = {
 export function describe(e: FeedEvent, titles: Map<string, string>) {
   const ent = ENTITY[e.table_name] ?? { one: e.table_name };
   const title = (e.row_id && titles.get(e.row_id)) || (e.after?.title as string) || (e.before?.title as string)
-    || (e.after?.name as string) || (e.before?.name as string) || (e.after?.full_name as string) || null;
+    || (e.after?.name as string) || (e.before?.name as string) || (e.after?.full_name as string) || (e.after?.description as string) || (e.before?.description as string) || null;
   const named = title ? `«${title}»` : ent.one;
   const link = e.row_id && ent.link && e.action !== "delete" ? ent.link(e.row_id) : undefined;
 
