@@ -1,13 +1,11 @@
 "use client";
-import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { useActionState, useEffect, useRef, useTransition } from "react";
 import { Trash2 } from "lucide-react";
 import { addActivity, addContact, addDeal, addPastStage, trashContact, trashGym, updateDeal, updateGymNotes, type FormState } from "./actions";
-import { StageQuick } from "./stage-quick";
-import { ACTIVITY_LABEL, ACTIVITY_TYPES, GROUPS, groupOf, type Deal, type Lookup, type Plan } from "./constants";
+import { ACTIVITY_LABEL, ACTIVITY_TYPES, GROUPS, groupOf, type Deal, type Plan } from "./constants";
 import { todayISO } from "@/lib/dates";
 import type { Profile } from "@/lib/types";
 import { Field, field } from "./ui";
-import { formatDate } from "@/lib/dates";
 
 function useResetOnOk(state: FormState) {
   const ref = useRef<HTMLFormElement>(null);
@@ -54,8 +52,6 @@ export function ActivityForm({ gymId, deals }: { gymId: string; deals: Deal[] })
 export function ContactForm({ gymId }: { gymId: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(addContact, {});
   const ref = useResetOnOk(state);
-  const [open, setOpen] = useState(false);
-  if (!open) return <button onClick={() => setOpen(true)} className="text-sm text-brand">+ Agregar contacto</button>;
   return (
     <form ref={ref} action={action} className="grid gap-2 sm:grid-cols-2">
       <input type="hidden" name="gym_id" value={gymId} />
@@ -64,8 +60,9 @@ export function ContactForm({ gymId }: { gymId: string }) {
       <input name="phone" type="tel" placeholder="Teléfono" className={field} />
       <input name="email" type="text" inputMode="email" placeholder="Email (opcional)" className={field} />
       <input name="instagram" placeholder="Instagram" className={field} />
-      <button disabled={pending} className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-brand-fg disabled:opacity-60">Agregar</button>
+      <button disabled={pending} className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-brand-fg disabled:opacity-60">{pending ? "Agregando…" : "Agregar"}</button>
       {state.error && <p className="text-sm text-danger sm:col-span-2">{state.error}</p>}
+      {state.ok && <p className="text-sm text-ok sm:col-span-2">Contacto agregado ✓</p>}
     </form>
   );
 }
@@ -80,20 +77,11 @@ export function TrashContactButton({ id, gymId, name }: { id: string; gymId: str
   );
 }
 
-export function DealEditor({ deal, team, plans, lostReasons }: { deal: Deal; team: Profile[]; plans: Plan[]; lostReasons: Lookup[] }) {
+/** Datos de la oportunidad: responsable, servicio de interés, monto, próximo paso y cierre. */
+export function DealDetailsForm({ deal, team, plans }: { deal: Deal; team: Profile[]; plans: Plan[] }) {
   const [state, action, pending] = useActionState<FormState, FormData>(updateDeal, {});
-
   return (
-    <div className="space-y-3 rounded-xl border border-line bg-panel p-4">
-      {deal.stage === "ganado" && (
-        <p className="rounded-lg bg-ok/15 px-3 py-2 text-sm font-medium text-ok">
-          ✓ Es cliente{deal.won_at ? ` desde el ${formatDate(deal.won_at.slice(0, 10))}` : ""}
-        </p>
-      )}
-      <StageQuick dealId={deal.id} stage={deal.stage} lostReasons={lostReasons} size="lg" />
-      {deal.stage === "perdido" && deal.lost_reason_id && (
-        <p className="text-sm text-danger">Motivo de pérdida o pausa: {lostReasons.find((r) => r.id === deal.lost_reason_id)?.name}{deal.lost_notes ? ` · ${deal.lost_notes}` : ""}</p>
-      )}
+    <div className="space-y-2">
       <form action={action} className="grid gap-3 sm:grid-cols-3">
         <input type="hidden" name="id" value={deal.id} />
         <Field label="Responsable">
@@ -131,25 +119,16 @@ export function DealEditor({ deal, team, plans, lostReasons }: { deal: Deal; tea
         </div>
       </form>
       {state.error && <p className="text-sm text-danger">{state.error}</p>}
-      <PastStageForm dealId={deal.id} />
     </div>
   );
 }
 
 /** Registrar una etapa por la que pasó y no se cargó (ej.: la primera reunión antes de la demo). */
-function PastStageForm({ dealId }: { dealId: string }) {
+export function PastStageForm({ dealId }: { dealId: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(addPastStage, {});
-  const [open, setOpen] = useState(false);
   const ref = useResetOnOk(state);
-  if (!open) {
-    return (
-      <button type="button" onClick={() => setOpen(true)} className="text-sm text-brand">
-        + Registrar una etapa anterior {state.ok && <span className="text-ok">· Registrada ✓</span>}
-      </button>
-    );
-  }
   return (
-    <form ref={ref} action={async (fd) => { await action(fd); }} className="flex flex-wrap items-end gap-2 rounded-lg border border-dashed border-line p-3">
+    <form ref={ref} action={action} className="flex flex-wrap items-end gap-2">
       <input type="hidden" name="deal_id" value={dealId} />
       <Field label="Etapa por la que pasó">
         <select name="stage" required defaultValue="" className={field}>
@@ -159,16 +138,22 @@ function PastStageForm({ dealId }: { dealId: string }) {
       </Field>
       <Field label="Fecha"><input name="date" type="date" required max={todayISO()} className={field} /></Field>
       <button disabled={pending} className="rounded-lg bg-brand px-3 py-2 text-sm font-medium text-brand-fg disabled:opacity-60">{pending ? "Guardando…" : "Registrar"}</button>
-      <button type="button" onClick={() => setOpen(false)} className="px-2 py-2 text-sm text-fg-soft">Cerrar</button>
       {state.error && <p className="w-full text-sm text-danger">{state.error}</p>}
-      {state.ok && <p className="w-full text-sm text-ok">Registrada. Podés cargar otra.</p>}
+      {state.ok && <p className="w-full text-sm text-ok">Registrada en el historial ✓ Podés cargar otra.</p>}
     </form>
   );
 }
 
 export function NewDealButton({ gymId }: { gymId: string }) {
   const [pending, start] = useTransition();
-  return <button disabled={pending} onClick={() => start(() => addDeal(gymId))} className="text-sm text-brand">+ Nueva oportunidad</button>;
+  return (
+    <button disabled={pending} className="text-sm text-fg-soft hover:text-brand disabled:opacity-60"
+      onClick={() => {
+        if (confirm("¿Abrir otra oportunidad para este gimnasio? Usalo solo si es una venta distinta (por ejemplo, otro servicio). Para avanzar de etapa usá el selector de etapa.")) start(() => addDeal(gymId));
+      }}>
+      + Otra oportunidad (otra venta)
+    </button>
+  );
 }
 
 export function TrashGymButton({ id, name }: { id: string; name: string }) {

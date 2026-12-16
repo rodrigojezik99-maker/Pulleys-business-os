@@ -5,10 +5,10 @@ import { requireMember } from "@/lib/supabase/server";
 import { getGym, getGymTags, getLookups } from "@/modules/crm/queries";
 import { TagChips } from "@/modules/crm/ui";
 import { listTeam } from "@/modules/tareas/queries";
-import { ACTIVITY_LABEL, groupOf, isOpen } from "@/modules/crm/constants";
-import { ActivityForm, ContactForm, DealEditor, GymNotesForm, NewDealButton, TrashContactButton, TrashGymButton } from "@/modules/crm/detail-forms";
-import { NextStepInline } from "@/modules/crm/stage-quick";
-import { GymForm } from "@/modules/crm/gym-form";
+import { ACTIVITY_LABEL, formatMoney, groupOf, isOpen } from "@/modules/crm/constants";
+import { TrashContactButton, TrashGymButton } from "@/modules/crm/detail-forms";
+import { NextStepInline, StageQuick } from "@/modules/crm/stage-quick";
+import { GymActions } from "@/modules/crm/gym-actions";
 import { formatDate, formatDateTime, todayISO } from "@/lib/dates";
 
 export const metadata: Metadata = { title: "Gimnasio" };
@@ -22,6 +22,7 @@ export default async function GymPage({ params }: PageProps<"/crm/gimnasios/[id]
   const { gym, contacts, deals, activities, history } = data;
   // La oportunidad principal: la abierta más reciente o, si no hay, la última.
   const main = deals.find((d) => isOpen(d.stage)) ?? deals.find((d) => d.stage === "ganado") ?? deals[0];
+  const others = deals.filter((d) => d.id !== main?.id);
   const who = (uid: string | null) => { const t = team.find((x) => x.id === uid); return t ? t.short_name || t.full_name : "Sistema"; };
 
   // Timeline unificado: interacciones y cambios de etapa.
@@ -51,43 +52,56 @@ export default async function GymPage({ params }: PageProps<"/crm/gimnasios/[id]
         </div>
       </div>
 
-      {main && (
-        <section className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-panel p-4 ${isOpen(main.stage) && !main.next_follow_up ? "border-warn" : "border-line"}`}>
-          <div>
-            <p className="text-xs uppercase tracking-wide text-fg-soft">Próxima acción</p>
-            <p className="text-sm">
-              <span className="font-medium">{groupOf(main.stage).label}</span>
-              {main.title && <span className="text-fg-soft"> · {main.title}</span>}
-              <span className="text-fg-soft"> · Responsable {who(main.owner_id)}</span>
+      {main ? (
+        <section className={`space-y-3 rounded-xl border bg-panel p-4 ${isOpen(main.stage) && !main.next_follow_up ? "border-warn" : "border-line"}`}>
+          {main.stage === "ganado" && (
+            <p className="rounded-lg bg-ok/15 px-3 py-2 text-sm font-medium text-ok">
+              ✓ Es cliente{main.won_at ? ` desde el ${formatDate(main.won_at.slice(0, 10))}` : ""}
             </p>
+          )}
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1">
+              <p className="text-xs uppercase tracking-wide text-fg-soft">Etapa</p>
+              <StageQuick dealId={main.id} stage={main.stage} lostReasons={lostReasons} size="lg" />
+            </div>
+            {main.stage !== "perdido" && (
+              <div className="space-y-1">
+                <p className="text-xs uppercase tracking-wide text-fg-soft">Próxima acción</p>
+                <NextStepInline key={`${main.next_step}|${main.next_follow_up}`} dealId={main.id} step={main.next_step} date={main.next_follow_up} today={todayISO()} />
+              </div>
+            )}
           </div>
-          {main.stage !== "perdido" && (
-            <NextStepInline key={`${main.next_step}|${main.next_follow_up}`} dealId={main.id} step={main.next_step} date={main.next_follow_up} today={todayISO()} />
+          <p className="text-sm text-fg-soft">
+            {[
+              `Responsable ${who(main.owner_id)}`,
+              main.title && `Interés: ${main.title}`,
+              main.expected_mrr != null && `${formatMoney(main.expected_mrr, main.currency)}/mes`,
+            ].filter(Boolean).join(" · ")}
+          </p>
+          {main.stage === "perdido" && main.lost_reason_id && (
+            <p className="text-sm text-danger">Motivo de pérdida o pausa: {lostReasons.find((r) => r.id === main.lost_reason_id)?.name}{main.lost_notes ? ` · ${main.lost_notes}` : ""}</p>
+          )}
+          {others.length > 0 && (
+            <div className="border-t border-line pt-2 text-sm">
+              <p className="text-xs text-fg-soft">Otras oportunidades de este gimnasio</p>
+              {others.map((d) => (
+                <div key={d.id} className="mt-1 flex flex-wrap items-center gap-2">
+                  <span>{d.title || "Sin título"}</span>
+                  <StageQuick dealId={d.id} stage={d.stage} lostReasons={lostReasons} />
+                </div>
+              ))}
+            </div>
           )}
         </section>
+      ) : (
+        <p className="text-sm text-fg-soft">Este gimnasio no tiene oportunidad abierta.</p>
       )}
 
+      <GymActions gym={gym} deal={main} deals={deals} team={team} plans={plans} sources={sources} tags={tags} userId={userId} />
+
       <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
-        <div className="space-y-6">
-          <section className="space-y-3">
-            <div className="flex items-baseline justify-between">
-              <h2 className="font-semibold">Oportunidades y propuestas</h2>
-              <NewDealButton gymId={gym.id} />
-            </div>
-            {deals.map((d) => (
-              <div key={d.id} id={`op-${d.id}`}>
-                <DealEditor deal={d} team={team} plans={plans} lostReasons={lostReasons} />
-              </div>
-            ))}
-          </section>
-
-          <section className="space-y-3">
-            <h2 className="font-semibold">Registrar interacción (llamada, reunión, mensaje…)</h2>
-            <ActivityForm gymId={gym.id} deals={deals} />
-          </section>
-
-          <section className="space-y-3">
-            <h2 className="font-semibold">Historial de llamadas, reuniones y mensajes</h2>
+        <section className="space-y-3">
+          <h2 className="font-semibold">Historial</h2>
             {timeline.length ? (
               <ol className="space-y-3 border-l border-line pl-4">
                 {timeline.map((t) => (
@@ -113,8 +127,7 @@ export default async function GymPage({ params }: PageProps<"/crm/gimnasios/[id]
                 ))}
               </ol>
             ) : <p className="text-sm text-fg-soft">Sin interacciones todavía.</p>}
-          </section>
-        </div>
+        </section>
 
         <div className="space-y-6">
           <section className="space-y-3 rounded-xl border border-line bg-panel p-4">
@@ -135,18 +148,13 @@ export default async function GymPage({ params }: PageProps<"/crm/gimnasios/[id]
               ))}
               {!contacts.length && <li className="text-fg-soft">Sin contactos cargados.</li>}
             </ul>
-            <ContactForm gymId={gym.id} />
           </section>
 
-          <section className="space-y-3 rounded-xl border border-line bg-panel p-4">
+          <section className="space-y-2 rounded-xl border border-line bg-panel p-4 text-sm">
             <h2 className="font-semibold">Necesidad y notas</h2>
-            <GymNotesForm id={gym.id} needs={gym.needs} notes={gym.notes} />
+            <p className="whitespace-pre-wrap">{gym.needs || <span className="text-fg-soft">Sin necesidad cargada.</span>}</p>
+            {gym.notes && <p className="whitespace-pre-wrap text-fg-soft">{gym.notes}</p>}
           </section>
-
-          <details className="rounded-xl border border-line bg-panel p-4">
-            <summary className="cursor-pointer font-semibold">Datos del gimnasio (dirección, web, socios, etiquetas…)</summary>
-            <div className="mt-4"><GymForm gym={gym} sources={sources} team={team} defaultOwner={userId} tags={tags} /></div>
-          </details>
         </div>
       </div>
     </div>
