@@ -1,6 +1,6 @@
 export const STAGES = [
   "nuevo", "primer_contacto", "contactado", "calificado", "primera_reunion", "demo_pendiente",
-  "demo_realizada", "propuesta_enviada", "negociacion", "periodo_prueba", "ganado", "perdido",
+  "demo_realizada", "propuesta_enviada", "negociacion", "periodo_prueba", "en_espera", "ganado", "perdido",
 ] as const;
 export type Stage = (typeof STAGES)[number];
 
@@ -15,6 +15,7 @@ export const STAGE_LABEL: Record<Stage, string> = {
   propuesta_enviada: "Propuesta enviada",
   negociacion: "Negociación",
   periodo_prueba: "Período de prueba",
+  en_espera: "En espera",
   ganado: "Cliente ganado",
   perdido: "Cliente perdido",
 };
@@ -115,6 +116,7 @@ export const GROUPS = [
   { key: "propuesta", label: "Propuesta enviada", stage: "propuesta_enviada", stages: ["propuesta_enviada", "negociacion"] },
   { key: "prueba", label: "Período de prueba", stage: "periodo_prueba", stages: ["periodo_prueba"] },
   { key: "cliente", label: "Cliente", stage: "ganado", stages: ["ganado"] },
+  { key: "espera", label: "En espera", stage: "en_espera", stages: ["en_espera"] },
   { key: "perdido", label: "Perdido", stage: "perdido", stages: ["perdido"] },
 ] as const satisfies readonly { key: string; label: string; stage: Stage; stages: readonly Stage[] }[];
 export type Group = (typeof GROUPS)[number];

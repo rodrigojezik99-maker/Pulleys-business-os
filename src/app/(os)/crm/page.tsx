@@ -80,7 +80,7 @@ export default async function PipelinePage({ searchParams }: PageProps<"/crm">) 
           <p className="text-sm text-fg-soft">Tocá una etapa para ver sus gimnasios.</p>
           {GROUPS.map((g) => {
             const rows = deals.filter((d) => groupOf(d.stage).key === g.key);
-            const tone = g.key === "cliente" ? "text-ok" : g.key === "perdido" ? "text-danger" : "";
+            const tone = g.key === "cliente" ? "text-ok" : g.key === "perdido" ? "text-danger" : g.key === "espera" ? "text-warn" : "";
             return (
               <details key={g.key} className="group rounded-xl border border-line bg-panel">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">

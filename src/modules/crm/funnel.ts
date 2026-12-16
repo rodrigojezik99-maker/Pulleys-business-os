@@ -3,6 +3,7 @@ import type { Group, Stage } from "./constants";
 /**
  * Embudo: de las oportunidades creadas desde `from`, cuántas llegaron a cada etapa (o más lejos),
  * mirando el historial. Una que llegó a Demo y después se perdió cuenta en Contactado, Reunión y Demo.
+ * "En espera" y "Perdido" no son pasos del embudo: quien está ahí cuenta al menos como contactado.
  * Sin imports de runtime para poder testearlo con `node --test`.
  */
 export function computeFunnel(
@@ -11,8 +12,8 @@ export function computeFunnel(
   groups: readonly Group[],
   from: number,
 ) {
-  const steps = groups.filter((g) => g.key !== "perdido");
-  const idx = (s: Stage) => steps.findIndex((g) => (g.stages as readonly Stage[]).includes(s));
+  const steps = groups.filter((g) => g.key !== "perdido" && g.key !== "espera");
+  const idx = (s: Stage) => Math.max(0, steps.findIndex((g) => (g.stages as readonly Stage[]).includes(s)));
   const furthest = new Map<string, number>();
   for (const x of deals) furthest.set(x.id, idx(x.stage));
   for (const h of history) if (furthest.has(h.deal_id)) furthest.set(h.deal_id, Math.max(furthest.get(h.deal_id)!, idx(h.to_stage)));
