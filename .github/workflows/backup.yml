@@ -1,0 +1,45 @@
+name: Backup nocturno de la base
+
+# Vuelca la base de pulleys-os todas las noches, la cifra y la guarda 30 días
+# como artefacto del workflow. Secretos necesarios en GitHub (Settings > Secrets):
+#   SUPABASE_DB_URL       cadena de conexión (Session pooler) de Supabase
+#   BACKUP_PASSPHRASE     contraseña para cifrar el volcado
+
+on:
+  schedule:
+    - cron: "0 6 * * *" # 03:00 en Buenos Aires
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Instalar cliente de Postgres 17
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17
+
+      - name: Volcar y cifrar
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          stamp=$(date -u +%Y%m%d-%H%M)
+          /usr/lib/postgresql/17/bin/pg_dump "$DB_URL" --format=custom --no-owner --no-privileges \
+            --schema=public --schema=auth --schema=storage --file=db.dump
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$PASSPHRASE" \
+            --symmetric --cipher-algo AES256 --output "pulleys-os-$stamp.dump.gpg" db.dump
+          rm db.dump
+          ls -lh *.gpg
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pulleys-os-backup
+          path: "*.dump.gpg"
+          retention-days: 30

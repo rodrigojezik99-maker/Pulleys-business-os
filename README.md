@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Pulleys Business OS
 
-## Getting Started
+Centro de operaciones interno de Pulleys. Uso exclusivo de Rodra, Miguel y Felicitas.
 
-First, run the development server:
+Arquitectura aprobada: ver el documento "Pulleys Business OS: arquitectura propuesta".
+
+## Stack
+
+- Next.js 16 (App Router, Cache Components) + TypeScript + Tailwind CSS 4
+- Supabase (`pulleys-os`, sa-east-1): Postgres con RLS, Auth, Storage
+- Hosting: Vercel
+
+## Desarrollo
 
 ```bash
+cp .env.example .env.local   # completar la clave publicable
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Variables de entorno
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Variable | Dónde | Descripción |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Front y servidor | URL del proyecto Supabase |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Front y servidor | Clave publicable (`sb_publishable_...`). Es pública por diseño; los datos los protege RLS |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Las claves privadas (service role, Meta, Google, Anthropic, Higgsfield) nunca van al frontend ni al repositorio.
 
-## Learn More
+## Estructura
 
-To learn more about Next.js, take a look at the following resources:
+```
+src/app/login               login (una sola vez por dispositivo)
+src/app/(os)/...            rutas de cada módulo
+src/modules/<módulo>/       consultas, Server Actions y componentes del módulo
+src/lib/supabase/           clientes server, browser y la renovación de sesión del proxy
+src/proxy.ts                renueva la sesión en cada request y protege las rutas
+supabase/migrations/        SQL versionado (aplicado en pulleys-os)
+.github/workflows/backup.yml  backup nocturno cifrado
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Acceso y seguridad
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- Un solo criterio de acceso: `public.is_team_member()` (perfil activo). Todas las tablas de negocio usan
+  `setup_business_table()`, que activa RLS, autoría (`created_by`, `updated_by`) y auditoría (`audit_log`).
+- Sesión persistente con cookies (`@supabase/ssr`); el proxy renueva el token en cada request.
+- Revocación: Configuración > Sesiones (borra la sesión en `auth.sessions`) y Configuración > Usuarios
+  (desactivar corta el acceso al instante).
+- Registro público desactivado: los usuarios se crean por invitación desde Supabase.
 
-## Deploy on Vercel
+## Configuración pendiente en Supabase (una sola vez)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Authentication > Sign In / Providers: desactivar "Allow new users to sign up".
+2. Authentication > Users: invitar a Rodra, Miguel y Felicitas.
+3. Authentication > URL Configuration: Site URL con el dominio de Vercel.
+4. JWT expiry: 600 segundos (10 minutos), para que una revocación se aplique rápido.
