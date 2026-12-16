@@ -256,3 +256,46 @@ export async function addPastStage(_prev: FormState, formData: FormData): Promis
   revalidatePath("/", "layout");
   return { ok: true };
 }
+
+// --- Edición del historial (pedido de Ro: corregir una fecha mal cargada o borrar una entrada) ---
+
+/** "YYYY-MM-DD" → mediodía de Buenos Aires, sin pasar de ahora (la base no acepta fechas futuras). */
+const middayBA = (date: string) => new Date(Math.min(Date.parse(`${date}T12:00:00-03:00`), Date.now())).toISOString();
+const PastDate = z.iso.date().refine((d) => d >= "2000-01-01", "Fecha inválida");
+
+export async function updateHistoryEntry(input: { id: string; date: string }) {
+  const { supabase } = await requireMember();
+  const id = z.uuid().parse(input.id);
+  const { error } = await supabase.from("crm_stage_history").update({ changed_at: middayBA(PastDate.parse(input.date)) }).eq("id", id);
+  if (error) throw new Error("No se pudo cambiar la fecha.");
+  revalidatePath("/", "layout");
+}
+
+export async function deleteHistoryEntry(id: string) {
+  const { supabase } = await requireMember();
+  const { error } = await supabase.from("crm_stage_history").delete().eq("id", z.uuid().parse(id));
+  if (error) throw new Error("No se pudo borrar.");
+  revalidatePath("/", "layout");
+}
+
+const EditActivity = z.object({
+  id: z.uuid(),
+  date: PastDate,
+  summary: z.string().trim().min(1, "Contá qué pasó").max(8000),
+  outcome: text(2000),
+});
+
+export async function updateActivity(input: z.input<typeof EditActivity>) {
+  const { supabase } = await requireMember();
+  const { id, date, ...rest } = EditActivity.parse(input);
+  const { error } = await supabase.from("crm_activities").update({ ...rest, occurred_at: middayBA(date) }).eq("id", id);
+  if (error) throw new Error("No se pudo guardar.");
+  revalidatePath("/", "layout");
+}
+
+export async function trashActivity(id: string) {
+  const { supabase } = await requireMember();
+  const { error } = await supabase.from("crm_activities").update({ deleted_at: new Date().toISOString() }).eq("id", z.uuid().parse(id));
+  if (error) throw new Error("No se pudo borrar.");
+  revalidatePath("/", "layout");
+}

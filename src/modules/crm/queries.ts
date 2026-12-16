@@ -71,14 +71,14 @@ export async function getGym(supabase: Db, id: string) {
   if (!gym.data) return null;
   const dealIds = (deals.data ?? []).map((d) => d.id);
   const history = dealIds.length
-    ? await supabase.from("crm_stage_history").select("deal_id, from_stage, to_stage, changed_by, changed_at").in("deal_id", dealIds).order("changed_at", { ascending: false })
+    ? await supabase.from("crm_stage_history").select("id, deal_id, from_stage, to_stage, changed_by, changed_at").in("deal_id", dealIds).order("changed_at", { ascending: false })
     : { data: [] };
   return {
     gym: gym.data as Gym,
     contacts: (contacts.data ?? []) as Contact[],
     deals: (deals.data ?? []) as Deal[],
     activities: (activities.data ?? []) as Activity[],
-    history: (history.data ?? []) as { deal_id: string; from_stage: Stage | null; to_stage: Stage; changed_by: string | null; changed_at: string }[],
+    history: (history.data ?? []) as { id: string; deal_id: string; from_stage: Stage | null; to_stage: Stage; changed_by: string | null; changed_at: string }[],
   };
 }
 

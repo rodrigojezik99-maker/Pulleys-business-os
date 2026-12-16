@@ -10,6 +10,7 @@ import { TrashContactButton, TrashGymButton } from "@/modules/crm/detail-forms";
 import { NextStepInline, StageQuick } from "@/modules/crm/stage-quick";
 import { GymActions } from "@/modules/crm/gym-actions";
 import { formatDate, formatDateTime, todayISO } from "@/lib/dates";
+import { HistoryEntry } from "@/modules/crm/history-edit";
 
 export const metadata: Metadata = { title: "Gimnasio" };
 
@@ -22,6 +23,8 @@ export default async function GymPage({ params }: PageProps<"/crm/gimnasios/[id]
   const { gym, contacts, deals, activities, history } = data;
   // La oportunidad principal: la abierta más reciente o, si no hay, la última.
   const main = deals.find((d) => isOpen(d.stage)) ?? deals.find((d) => d.stage === "ganado") ?? deals[0];
+  // Día (YYYY-MM-DD) en Buenos Aires de un timestamp.
+  const dayBA = (ts: string) => todayISO(new Date(ts));
   const others = deals.filter((d) => d.id !== main?.id);
   const who = (uid: string | null) => { const t = team.find((x) => x.id === uid); return t ? t.short_name || t.full_name : "Sistema"; };
 
@@ -108,20 +111,24 @@ export default async function GymPage({ params }: PageProps<"/crm/gimnasios/[id]
                   <li key={t.key} className="relative text-sm">
                     <span className={`absolute -left-[21px] top-1.5 size-2.5 rounded-full ${t.kind === "stage" ? "bg-brand" : "bg-fg-soft"}`} />
                     {t.kind === "activity" ? (
-                      <div className="rounded-lg border border-line bg-panel p-3">
-                        <p className="text-xs text-fg-soft">{ACTIVITY_LABEL[t.a.type]} · {formatDateTime(t.a.occurred_at)} · {who(t.a.created_by)}</p>
-                        <p className="mt-1 whitespace-pre-wrap">{t.a.summary}</p>
-                        {t.a.outcome && <p className="mt-1 text-fg-soft">Se acordó: {t.a.outcome}</p>}
-                        {t.a.next_follow_up && <p className="mt-1 text-xs text-fg-soft">Próximo paso: {formatDate(t.a.next_follow_up)}</p>}
-                      </div>
+                      <HistoryEntry kind="activity" id={t.a.id} date={dayBA(t.a.occurred_at)} summary={t.a.summary} outcome={t.a.outcome}>
+                        <div className="rounded-lg border border-line bg-panel p-3">
+                          <p className="text-xs text-fg-soft">{ACTIVITY_LABEL[t.a.type]} · {formatDateTime(t.a.occurred_at)} · {who(t.a.created_by)}</p>
+                          <p className="mt-1 whitespace-pre-wrap">{t.a.summary}</p>
+                          {t.a.outcome && <p className="mt-1 text-fg-soft">Se acordó: {t.a.outcome}</p>}
+                          {t.a.next_follow_up && <p className="mt-1 text-xs text-fg-soft">Próximo paso: {formatDate(t.a.next_follow_up)}</p>}
+                        </div>
+                      </HistoryEntry>
                     ) : (
-                      <p className="text-fg-soft">
-                        <span className="text-fg">{who(t.h.changed_by)}</span>{" "}
-                        {t.h.from_stage === t.h.to_stage
-                          ? "registró que pasó por "
-                          : t.h.from_stage ? `movió de ${groupOf(t.h.from_stage).label} a ` : "creó la oportunidad en "}
-                        <span className="font-medium text-fg">{groupOf(t.h.to_stage).label}</span> · {formatDateTime(t.h.changed_at)}
-                      </p>
+                      <HistoryEntry kind="stage" id={t.h.id} date={dayBA(t.h.changed_at)}>
+                        <p className="text-fg-soft">
+                          <span className="text-fg">{who(t.h.changed_by)}</span>{" "}
+                          {t.h.from_stage === t.h.to_stage
+                            ? "registró que pasó por "
+                            : t.h.from_stage ? `movió de ${groupOf(t.h.from_stage).label} a ` : "creó la oportunidad en "}
+                          <span className="font-medium text-fg">{groupOf(t.h.to_stage).label}</span> · {formatDate(dayBA(t.h.changed_at))}
+                        </p>
+                      </HistoryEntry>
                     )}
                   </li>
                 ))}
