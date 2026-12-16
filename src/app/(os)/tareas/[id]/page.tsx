@@ -15,6 +15,7 @@ export const metadata: Metadata = { title: "Tarea" };
 const LINKED: Record<string, { label: string; href: (id: string) => string }> = {
   crm_gyms: { label: "Gimnasio del CRM", href: (id) => `/crm/gimnasios/${id}` },
   crm_deals: { label: "Oportunidad del CRM", href: (id) => `/crm/oportunidades/${id}` },
+  inbox_items: { label: "Nota del inbox", href: () => "/inbox?ver=convertida" },
 };
 
 export default async function TaskPage({ params }: PageProps<"/tareas/[id]">) {

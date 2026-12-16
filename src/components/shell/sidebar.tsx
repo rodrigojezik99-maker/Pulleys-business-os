@@ -49,7 +49,7 @@ function NavLinks({ pathname, feedBadge, onNavigate }: LinksProps & { pathname: 
       className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm md:py-2 ${isActive(href) ? "bg-muted font-medium text-fg" : "text-fg-soft hover:bg-muted hover:text-fg"}`}>
       <Icon className="size-4" />
       <span className="flex-1">{label}</span>
-      {href === "/novedades" && feedBadge}
+      {href === "/inbox" && feedBadge}
     </Link>
   ));
 }

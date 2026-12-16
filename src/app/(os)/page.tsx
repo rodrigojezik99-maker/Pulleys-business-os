@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { requireMember } from "@/lib/supabase/server";
 import { bucketByDue, listDoneTasks, listOpenTasks, listTeam } from "@/modules/tareas/queries";
-import { countUnreadFeed, getLastRead, listFeed } from "@/modules/novedades/queries";
-import { FeedList } from "@/modules/novedades/feed-list";
+import { countInbox, listInbox } from "@/modules/inbox/queries";
 import { TaskRow } from "@/modules/tareas/task-row";
 import { addDaysISO, daysAgoTimestamp, todayISO } from "@/lib/dates";
 import { PHASES } from "@/components/module-pending";
@@ -24,13 +23,12 @@ export default async function DashboardPage() {
   const today = todayISO();
   const weekAgo = daysAgoTimestamp(7);
 
-  const [team, open, done, unread, feed, lastRead, crmData] = await Promise.all([
+  const [team, open, done, inboxCount, inbox, crmData] = await Promise.all([
     listTeam(supabase),
     listOpenTasks(supabase),
     listDoneTasks(supabase, weekAgo),
-    countUnreadFeed(supabase, userId),
-    listFeed(supabase, { limit: 8 }),
-    getLastRead(supabase, userId),
+    countInbox(supabase),
+    listInbox(supabase, "nueva"),
     getMetricsData(supabase),
   ]);
   const crm = computeMetrics(crmData, daysAgoTimestamp(30));
@@ -48,7 +46,7 @@ export default async function DashboardPage() {
       </header>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Kpi label="Novedades sin leer" value={unread} href="/novedades" tone={unread ? "text-brand" : ""} />
+        <Kpi label="Notas en el inbox" value={inboxCount} href="/inbox" tone={inboxCount ? "text-brand" : ""} />
         <Kpi label="Tareas abiertas" value={open.length} href="/tareas?vista=todas" />
         <Kpi label="Tareas vencidas" value={all.vencidas.length} href="/tareas?vista=todas" tone={all.vencidas.length ? "text-danger" : ""} />
         <Kpi label="Hechas en 7 días" value={done.length} href="/tareas?vista=persona" tone="text-ok" />
@@ -106,10 +104,18 @@ export default async function DashboardPage() {
 
         <section className="space-y-3">
           <div className="flex items-baseline justify-between">
-            <h2 className="font-semibold">Novedades</h2>
-            <Link href="/novedades" className="text-sm text-brand">Ver todo</Link>
+            <h2 className="font-semibold">Inbox <span className="text-sm font-normal text-fg-soft">· por procesar</span></h2>
+            <Link href="/inbox" className="text-sm text-brand">Anotar o procesar</Link>
           </div>
-          <FeedList supabase={supabase} events={feed} lastRead={lastRead} userId={userId} compact />
+          {inbox.length ? (
+            <ul className="divide-y divide-line rounded-xl border border-line bg-panel">
+              {inbox.slice(0, 6).map((n) => (
+                <li key={n.id}><Link href="/inbox" className="block truncate px-4 py-2.5 text-sm hover:bg-muted">{n.body.split("\n")[0]}</Link></li>
+              ))}
+            </ul>
+          ) : (
+            <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-fg-soft">El inbox está vacío.</p>
+          )}
         </section>
       </div>
 

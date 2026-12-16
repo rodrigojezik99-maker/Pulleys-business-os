@@ -18,15 +18,6 @@ export async function getLastRead(supabase: Db, userId: string) {
   return (data?.last_read_at as string | undefined) ?? null;
 }
 
-/** Cambios hechos por otras personas desde tu última visita a Novedades. */
-export async function countUnreadFeed(supabase: Db, userId: string) {
-  const lastRead = await getLastRead(supabase, userId);
-  let q = supabase.from("activity_feed").select("id", { count: "exact", head: true }).neq("actor_id", userId);
-  if (lastRead) q = q.gt("created_at", lastRead);
-  const { count } = await q;
-  return count ?? 0;
-}
-
 export async function listFeed(
   supabase: Db,
   opts: { limit?: number; actorId?: string; table?: string; rowId?: string } = {},

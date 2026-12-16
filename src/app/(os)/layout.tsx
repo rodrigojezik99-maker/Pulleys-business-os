@@ -2,15 +2,16 @@ import { Suspense } from "react";
 import { requireMember } from "@/lib/supabase/server";
 import { Sidebar } from "@/components/shell/sidebar";
 import { Topbar } from "@/components/shell/topbar";
-import { countUnreadFeed } from "@/modules/novedades/queries";
+import { countInbox } from "@/modules/inbox/queries";
 import { PageSkeleton } from "@/components/page-skeleton";
 
 // La estructura (sidebar) se envía al instante; lo que depende de la sesión llega por streaming.
 // Cada página vuelve a verificar la sesión con requireMember().
 
+/** Notas del inbox sin procesar. */
 async function FeedBadge() {
-  const { supabase, userId } = await requireMember();
-  const n = await countUnreadFeed(supabase, userId);
+  const { supabase } = await requireMember();
+  const n = await countInbox(supabase);
   if (!n) return null;
   return <span className="rounded-full bg-brand px-1.5 text-xs font-medium text-brand-fg">{n > 99 ? "99+" : n}</span>;
 }
