@@ -30,7 +30,7 @@ export default async function GymsPage({ searchParams }: PageProps<"/crm/gimnasi
           {team.map((t) => <option key={t.id} value={t.id}>{t.short_name || t.full_name}</option>)}
         </select>
         <select name="fuente" defaultValue={filters.sourceId ?? ""} className={field}>
-          <option value="">Todas las fuentes</option>
+          <option value="">Cómo llegó: todos</option>
           {sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
         <button className="rounded-lg border border-line px-4 py-2 text-sm">Filtrar</button>
@@ -38,12 +38,13 @@ export default async function GymsPage({ searchParams }: PageProps<"/crm/gimnasi
 
       <p className="text-sm text-fg-soft">{gyms.length} gimnasios</p>
       <div className="overflow-x-auto rounded-xl border border-line bg-panel">
-        <table className="w-full min-w-[720px] text-sm">
+        <table className="w-full min-w-[860px] text-sm">
           <thead className="bg-muted text-left text-fg-soft">
             <tr>
               <th className="px-4 py-2 font-medium">Gimnasio</th>
               <th className="px-4 py-2 font-medium">Contacto</th>
               <th className="px-4 py-2 font-medium">Etapa</th>
+              <th className="px-4 py-2 font-medium">Cómo llegó</th>
               <th className="px-4 py-2 font-medium">Responsable</th>
               <th className="px-4 py-2 font-medium">Próximo seguimiento</th>
               <th className="px-4 py-2 font-medium">Ingreso</th>
@@ -62,13 +63,14 @@ export default async function GymsPage({ searchParams }: PageProps<"/crm/gimnasi
                   </td>
                   <td className="px-4 py-2">{contact ? <>{contact.name}<p className="text-xs text-fg-soft">{contact.phone || contact.email}</p></> : <span className="text-fg-soft">—</span>}</td>
                   <td className="px-4 py-2">{deal ? <StageQuick dealId={deal.id} stage={deal.stage} lostReasons={lostReasons} /> : "—"}</td>
+                  <td className="px-4 py-2 text-fg-soft">{sources.find((s) => s.id === g.source_id)?.name ?? "—"}</td>
                   <td className="px-4 py-2">{name(g.owner_id)}</td>
                   <td className={`px-4 py-2 ${fu && fu < today ? "font-medium text-danger" : ""}`}>{fu ? formatDate(fu) : "—"}</td>
                   <td className="px-4 py-2 text-fg-soft">{formatDate(g.entered_on)}</td>
                 </tr>
               );
             })}
-            {!gyms.length && <tr><td colSpan={6} className="px-4 py-8 text-center text-fg-soft">No hay gimnasios que coincidan.</td></tr>}
+            {!gyms.length && <tr><td colSpan={7} className="px-4 py-8 text-center text-fg-soft">No hay gimnasios que coincidan.</td></tr>}
           </tbody>
         </table>
       </div>

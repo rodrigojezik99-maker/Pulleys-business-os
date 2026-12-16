@@ -20,7 +20,7 @@ export function GymForm({ gym, sources, team, defaultOwner }: { gym?: Gym; sourc
         <Field label="Sitio web"><input name="website" type="url" placeholder="https://" defaultValue={gym?.website ?? ""} className={field} /></Field>
         <Field label="Socios estimados"><input name="estimated_members" type="number" min={0} inputMode="numeric" defaultValue={gym?.estimated_members ?? ""} className={field} /></Field>
         <Field label="Sistema actual"><input name="current_system" placeholder="Planilla, otro software…" defaultValue={gym?.current_system ?? ""} className={field} /></Field>
-        <Field label="Fuente">
+        <Field label="Cómo llegó">
           <select name="source_id" defaultValue={gym?.source_id ?? ""} className={field}>
             <option value="">Sin definir</option>
             {sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
@@ -56,7 +56,13 @@ function QuickProspectForm({ sources, team, defaultOwner }: { sources: Lookup[];
         <Field label="Ciudad / zona"><input name="city" className={field} /></Field>
         <Field label="Contacto"><input name="contact_name" placeholder="Nombre del dueño o encargado" className={field} /></Field>
         <Field label="Teléfono"><input name="contact_phone" type="tel" className={field} /></Field>
-        <Field label="Etapa" className="sm:col-span-2">
+        <Field label="Cómo llegó">
+          <select name="source_id" defaultValue="" className={field}>
+            <option value="">Sin definir</option>
+            {sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
+        </Field>
+        <Field label="Etapa">
           <select name="stage" defaultValue="nuevo" className={field}>
             {GROUPS.filter((g) => g.key !== "perdido").map((g) => <option key={g.key} value={g.stage}>{g.label}</option>)}
           </select>
@@ -73,12 +79,6 @@ function QuickProspectForm({ sources, team, defaultOwner }: { sources: Lookup[];
           <Field label="Sitio web"><input name="website" type="url" placeholder="https://" className={field} /></Field>
           <Field label="Socios estimados"><input name="estimated_members" type="number" min={0} inputMode="numeric" className={field} /></Field>
           <Field label="Sistema actual"><input name="current_system" placeholder="Planilla, otro software…" className={field} /></Field>
-          <Field label="Fuente">
-            <select name="source_id" defaultValue="" className={field}>
-              <option value="">Sin definir</option>
-              {sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
-          </Field>
           <Field label="Responsable">
             <select name="owner_id" defaultValue={defaultOwner} className={field}>
               {team.map((p) => <option key={p.id} value={p.id}>{p.short_name || p.full_name}</option>)}

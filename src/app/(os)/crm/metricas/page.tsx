@@ -87,9 +87,9 @@ export default async function MetricsPage({ searchParams }: PageProps<"/crm/metr
         </section>
 
         <section className="rounded-xl border border-line bg-panel p-4">
-          <h2 className="mb-3 font-semibold">Fuentes de adquisición</h2>
+          <h2 className="mb-3 font-semibold">Cómo llegan los gimnasios</h2>
           <table className="w-full text-sm">
-            <thead className="text-left text-fg-soft"><tr><th className="py-1 font-medium">Fuente</th><th className="py-1 text-right font-medium">Prospectos</th><th className="py-1 text-right font-medium">Clientes</th></tr></thead>
+            <thead className="text-left text-fg-soft"><tr><th className="py-1 font-medium">Cómo llegó</th><th className="py-1 text-right font-medium">Prospectos</th><th className="py-1 text-right font-medium">Clientes</th></tr></thead>
             <tbody className="divide-y divide-line">
               {[...m.bySource.entries()].sort((a, b) => b[1].leads - a[1].leads).map(([id, v]) => (
                 <tr key={id ?? "none"}><td className="py-1.5">{sources.find((s) => s.id === id)?.name ?? "Sin definir"}</td><td className="py-1.5 text-right tabular-nums">{v.leads}</td><td className="py-1.5 text-right tabular-nums">{v.won}</td></tr>
