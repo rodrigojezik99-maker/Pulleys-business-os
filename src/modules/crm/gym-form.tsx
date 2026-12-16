@@ -64,7 +64,7 @@ function QuickProspectForm({ sources, team, defaultOwner }: { sources: Lookup[];
         </Field>
         <Field label="Qué necesita" className="sm:col-span-2"><input name="needs" placeholder="Ej.: cobrar cuotas, controlar accesos…" className={field} /></Field>
         <Field label="Etapa">
-          <select name="stage" defaultValue="nuevo" className={field}>
+          <select name="stage" defaultValue="contactado" className={field}>
             {GROUPS.filter((g) => g.key !== "perdido").map((g) => <option key={g.key} value={g.stage}>{g.label}</option>)}
           </select>
         </Field>

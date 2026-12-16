@@ -5,7 +5,7 @@ import { getLookups, getMetricsData } from "@/modules/crm/queries";
 import { computeMetrics } from "@/modules/crm/metrics";
 import { listTeam } from "@/modules/tareas/queries";
 import { CrmNav } from "@/modules/crm/ui";
-import { GROUPS, formatMoney, type Stage } from "@/modules/crm/constants";
+import { formatMoney } from "@/modules/crm/constants";
 import { daysAgoTimestamp } from "@/lib/dates";
 
 export const metadata: Metadata = { title: "Métricas comerciales" };
@@ -31,9 +31,9 @@ export default async function MetricsPage({ searchParams }: PageProps<"/crm/metr
   const [data, team, { sources, lostReasons }] = await Promise.all([getMetricsData(supabase), listTeam(supabase), getLookups(supabase)]);
   const m = computeMetrics(data, daysAgoTimestamp(Number(period)));
   const name = (id: string | null) => { const t = team.find((x) => x.id === id); return t ? t.short_name || t.full_name : "Sin responsable"; };
-  const openGroups = GROUPS.filter((g) => g.key !== "cliente" && g.key !== "perdido")
-    .map((g) => ({ key: g.key, label: g.label, n: (g.stages as readonly Stage[]).reduce((acc, s) => acc + m.byStage[s], 0) }));
-  const maxStage = Math.max(1, ...openGroups.map((g) => g.n));
+  const maxReached = Math.max(1, ...m.funnel.map((f) => f.reached));
+  const lostNow = data.deals.filter((x) => x.stage === "perdido").length;
+  const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "—");
 
   return (
     <div className="space-y-6">
@@ -45,6 +45,44 @@ export default async function MetricsPage({ searchParams }: PageProps<"/crm/metr
             className={`rounded-full border px-3 py-1 ${period === x.k ? "border-brand text-brand" : "border-line text-fg-soft"}`}>{x.label}</Link>
         ))}
       </nav>
+
+      <section className="overflow-x-auto rounded-xl border border-line bg-panel p-4">
+        <h2 className="font-semibold">Etapas</h2>
+        <p className="mb-3 text-xs text-fg-soft">
+          &quot;Llegaron&quot; cuenta los gimnasios cargados en el período que alcanzaron esa etapa o una posterior, aunque después se hayan perdido.
+        </p>
+        <table className="w-full min-w-[560px] text-sm">
+          <thead className="text-left text-fg-soft">
+            <tr>
+              <th className="py-1 font-medium">Etapa</th>
+              <th className="py-1 text-right font-medium">Hoy</th>
+              <th className="py-1 pl-4 font-medium">Llegaron en el período</th>
+              <th className="py-1 text-right font-medium">Avanzan desde la anterior</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {m.funnel.map((f, i) => (
+              <tr key={f.key}>
+                <td className={`py-2 ${f.key === "cliente" ? "font-medium text-ok" : ""}`}>{f.label}</td>
+                <td className="py-2 text-right tabular-nums">{f.now}</td>
+                <td className="py-2 pl-4">
+                  <span className="flex items-center gap-2">
+                    <span className="h-3 rounded-full bg-brand/80" style={{ width: `${(f.reached / maxReached) * 60}%`, minWidth: f.reached ? 6 : 0 }} />
+                    <span className="tabular-nums">{f.reached}</span>
+                  </span>
+                </td>
+                <td className="py-2 text-right tabular-nums text-fg-soft">{i === 0 ? "" : pct(f.reached, m.funnel[i - 1].reached)}</td>
+              </tr>
+            ))}
+            <tr>
+              <td className="py-2 text-danger">Perdido</td>
+              <td className="py-2 text-right tabular-nums">{lostNow}</td>
+              <td className="py-2 pl-4 tabular-nums">{m.lost}</td>
+              <td className="py-2 text-right text-fg-soft">{pct(m.lost, m.funnel[0]?.reached ?? 0)} del total</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Prospectos nuevos" value={m.newLeads} />
@@ -61,18 +99,6 @@ export default async function MetricsPage({ searchParams }: PageProps<"/crm/metr
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-xl border border-line bg-panel p-4">
-          <h2 className="mb-3 font-semibold">Oportunidades abiertas por etapa</h2>
-          <ul className="space-y-2 text-sm">
-            {openGroups.map((g) => (
-              <li key={g.key} className="grid grid-cols-[10rem_1fr_2rem] items-center gap-2">
-                <span className="truncate text-fg-soft">{g.label}</span>
-                <span className="h-3 rounded-full bg-brand/80" style={{ width: `${(g.n / maxStage) * 100}%`, minWidth: g.n ? 6 : 0 }} />
-                <span className="text-right tabular-nums">{g.n}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
 
         <section className="rounded-xl border border-line bg-panel p-4">
           <h2 className="mb-3 font-semibold">Rendimiento comercial</h2>
