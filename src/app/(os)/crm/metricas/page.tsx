@@ -5,7 +5,7 @@ import { getLookups, getMetricsData } from "@/modules/crm/queries";
 import { computeMetrics } from "@/modules/crm/metrics";
 import { listTeam } from "@/modules/tareas/queries";
 import { CrmNav } from "@/modules/crm/ui";
-import { OPEN_STAGES, STAGE_LABEL, formatMoney } from "@/modules/crm/constants";
+import { GROUPS, formatMoney, type Stage } from "@/modules/crm/constants";
 import { daysAgoTimestamp } from "@/lib/dates";
 
 export const metadata: Metadata = { title: "Métricas comerciales" };
@@ -31,7 +31,9 @@ export default async function MetricsPage({ searchParams }: PageProps<"/crm/metr
   const [data, team, { sources, lostReasons }] = await Promise.all([getMetricsData(supabase), listTeam(supabase), getLookups(supabase)]);
   const m = computeMetrics(data, daysAgoTimestamp(Number(period)));
   const name = (id: string | null) => { const t = team.find((x) => x.id === id); return t ? t.short_name || t.full_name : "Sin responsable"; };
-  const maxStage = Math.max(1, ...OPEN_STAGES.map((s) => m.byStage[s]));
+  const openGroups = GROUPS.filter((g) => g.key !== "cliente" && g.key !== "perdido")
+    .map((g) => ({ key: g.key, label: g.label, n: (g.stages as readonly Stage[]).reduce((acc, s) => acc + m.byStage[s], 0) }));
+  const maxStage = Math.max(1, ...openGroups.map((g) => g.n));
 
   return (
     <div className="space-y-6">
@@ -47,7 +49,6 @@ export default async function MetricsPage({ searchParams }: PageProps<"/crm/metr
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Prospectos nuevos" value={m.newLeads} />
         <Stat label="Oportunidades activas" value={m.activeDeals} hint="hoy" />
-        <Stat label="Demos realizadas" value={m.demosDone} />
         <Stat label="Propuestas enviadas" value={m.proposalsSent} />
         <Stat label="Clientes ganados" value={m.won} />
         <Stat label="Clientes perdidos" value={m.lost} />
@@ -55,7 +56,7 @@ export default async function MetricsPage({ searchParams }: PageProps<"/crm/metr
         <Stat label="Tiempo promedio de cierre" value={m.avgCloseDays == null ? "—" : `${Math.round(m.avgCloseDays)} días`} hint="histórico, desde el alta" />
         <Stat label="Ingresos potenciales" value={money(m.potentialMrr)} hint="abono mensual de oportunidades abiertas" />
         <Stat label="Ingresos concretados" value={money(m.wonMrr)} hint="abono mensual de ganados del período" />
-        <Stat label="Seguimientos vencidos" value={m.followUpsDue.length} hint="hoy" />
+        <Stat label="Próximos pasos atrasados" value={m.followUpsDue.length} hint="hoy" />
         <Stat label="Sin actividad hace 7+ días" value={m.stale.length} hint="oportunidades abiertas" />
       </div>
 
@@ -63,11 +64,11 @@ export default async function MetricsPage({ searchParams }: PageProps<"/crm/metr
         <section className="rounded-xl border border-line bg-panel p-4">
           <h2 className="mb-3 font-semibold">Oportunidades abiertas por etapa</h2>
           <ul className="space-y-2 text-sm">
-            {OPEN_STAGES.map((s) => (
-              <li key={s} className="grid grid-cols-[10rem_1fr_2rem] items-center gap-2">
-                <span className="truncate text-fg-soft">{STAGE_LABEL[s]}</span>
-                <span className="h-3 rounded-full bg-brand/80" style={{ width: `${(m.byStage[s] / maxStage) * 100}%`, minWidth: m.byStage[s] ? 6 : 0 }} />
-                <span className="text-right tabular-nums">{m.byStage[s]}</span>
+            {openGroups.map((g) => (
+              <li key={g.key} className="grid grid-cols-[10rem_1fr_2rem] items-center gap-2">
+                <span className="truncate text-fg-soft">{g.label}</span>
+                <span className="h-3 rounded-full bg-brand/80" style={{ width: `${(g.n / maxStage) * 100}%`, minWidth: g.n ? 6 : 0 }} />
+                <span className="text-right tabular-nums">{g.n}</span>
               </li>
             ))}
           </ul>
@@ -87,9 +88,9 @@ export default async function MetricsPage({ searchParams }: PageProps<"/crm/metr
         </section>
 
         <section className="rounded-xl border border-line bg-panel p-4">
-          <h2 className="mb-3 font-semibold">Fuentes de adquisición</h2>
+          <h2 className="mb-3 font-semibold">Cómo llegan los gimnasios</h2>
           <table className="w-full text-sm">
-            <thead className="text-left text-fg-soft"><tr><th className="py-1 font-medium">Fuente</th><th className="py-1 text-right font-medium">Prospectos</th><th className="py-1 text-right font-medium">Clientes</th></tr></thead>
+            <thead className="text-left text-fg-soft"><tr><th className="py-1 font-medium">Cómo llegó</th><th className="py-1 text-right font-medium">Prospectos</th><th className="py-1 text-right font-medium">Clientes</th></tr></thead>
             <tbody className="divide-y divide-line">
               {[...m.bySource.entries()].sort((a, b) => b[1].leads - a[1].leads).map(([id, v]) => (
                 <tr key={id ?? "none"}><td className="py-1.5">{sources.find((s) => s.id === id)?.name ?? "Sin definir"}</td><td className="py-1.5 text-right tabular-nums">{v.leads}</td><td className="py-1.5 text-right tabular-nums">{v.won}</td></tr>

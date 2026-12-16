@@ -34,12 +34,27 @@ const ContactFields = z.object({
   contact_instagram: z.preprocess(cleanIg, text(80)),
 });
 
+/** "zona norte, crossfit" → ["zona norte", "crossfit"]: crea las que falten y deja solo esas en el gimnasio. */
+async function saveGymTags(supabase: Awaited<ReturnType<typeof requireMember>>["supabase"], gymId: string, raw: unknown) {
+  if (typeof raw !== "string") return;
+  const names = [...new Set(raw.split(",").map((t) => t.trim().toLowerCase().slice(0, 40)).filter(Boolean))].slice(0, 12);
+  if (names.length) await supabase.from("tags").upsert(names.map((name) => ({ name })), { onConflict: "name", ignoreDuplicates: true });
+  const { data: tags } = names.length ? await supabase.from("tags").select("id, name").in("name", names) : { data: [] };
+  const want = new Set((tags ?? []).map((t) => t.id as string));
+  const { data: current } = await supabase.from("entity_tags").select("id, tag_id").eq("entity_type", "crm_gyms").eq("entity_id", gymId);
+  const have = new Set((current ?? []).map((c) => c.tag_id as string));
+  const drop = (current ?? []).filter((c) => !want.has(c.tag_id)).map((c) => c.id);
+  if (drop.length) await supabase.from("entity_tags").delete().in("id", drop);
+  const add = [...want].filter((id) => !have.has(id)).map((tag_id) => ({ tag_id, entity_type: "crm_gyms", entity_id: gymId }));
+  if (add.length) await supabase.from("entity_tags").insert(add);
+}
+
 function dbError(error: { code?: string; message: string }) {
   if (error.code === "23505") return "Ya existe un gimnasio con ese Instagram.";
   return "No se pudo guardar. Probá de nuevo.";
 }
 
-/** Alta de prospecto: gimnasio + contacto principal + oportunidad en "Nuevo prospecto". */
+/** Alta de gimnasio: gimnasio + contacto principal + oportunidad en la etapa elegida (por defecto Prospecto). */
 export async function createProspect(_prev: FormState, formData: FormData): Promise<FormState> {
   const { supabase, userId } = await requireMember();
   const raw = Object.fromEntries(formData);
@@ -61,7 +76,11 @@ export async function createProspect(_prev: FormState, formData: FormData): Prom
       email: c.contact_email, instagram: c.contact_instagram, is_primary: true,
     });
   }
-  await supabase.from("crm_deals").insert({ gym_id: created.id, owner_id: g.owner_id ?? userId });
+  const stage = z.enum(STAGES).exclude(["perdido"]).catch("nuevo").parse(raw.stage);
+  const next_follow_up = z.iso.date().nullable().catch(null).parse(raw.next_follow_up || null);
+  const next_step = text(300).catch(null).parse(raw.next_step);
+  await supabase.from("crm_deals").insert({ gym_id: created.id, owner_id: g.owner_id ?? userId, stage, next_follow_up, next_step });
+  await saveGymTags(supabase, created.id, raw.tags);
 
   revalidatePath("/", "layout");
   redirect(`/crm/gimnasios/${created.id}`);
@@ -75,6 +94,7 @@ export async function updateGym(_prev: FormState, formData: FormData): Promise<F
   const { entered_on, ...g } = parsed.data;
   const { error } = await supabase.from("crm_gyms").update({ ...g, ...(entered_on ? { entered_on } : {}) }).eq("id", id);
   if (error) return { error: dbError(error) };
+  await saveGymTags(supabase, id, formData.get("tags"));
   revalidatePath("/", "layout");
   return { ok: true };
 }
@@ -139,6 +159,7 @@ const DealFields = z.object({
   currency: z.enum(["ARS", "USD"]).default("ARS"),
   expected_close: opt(z.iso.date()),
   next_follow_up: opt(z.iso.date()),
+  next_step: text(300),
 });
 
 export async function updateDeal(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -166,17 +187,31 @@ const NewActivity = z.object({
   summary: z.string().trim().min(1, "Contá qué pasó").max(8000),
   outcome: text(2000),
   next_follow_up: opt(z.iso.date()),
+  next_step: text(300),
 });
 
 export async function addActivity(_prev: FormState, formData: FormData): Promise<FormState> {
   const { supabase } = await requireMember();
   const parsed = NewActivity.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message };
-  const { occurred_at, ...a } = parsed.data;
+  const { occurred_at, next_step, ...a } = parsed.data;
   // datetime-local llega sin zona: se interpreta en hora de Buenos Aires (UTC-3).
   const when = occurred_at ? new Date(`${occurred_at}:00-03:00`).toISOString() : undefined;
   const { error } = await supabase.from("crm_activities").insert({ ...a, ...(when ? { occurred_at: when } : {}) });
   if (error) return { error: "No se pudo registrar la interacción." };
+  // La fecha la actualiza el trigger de la base; el texto del próximo paso se guarda acá.
+  if (next_step && a.deal_id) await supabase.from("crm_deals").update({ next_step }).eq("id", a.deal_id);
   revalidatePath("/", "layout");
   return { ok: true };
+}
+
+const NextStep = z.object({ id: z.uuid(), next_step: text(300).optional(), next_follow_up: opt(z.iso.date()).optional() });
+
+/** Cambia el próximo paso (texto y/o fecha) desde la lista, sin abrir la ficha. */
+export async function setNextStep(input: z.input<typeof NextStep>) {
+  const { supabase } = await requireMember();
+  const { id, ...patch } = NextStep.parse(input);
+  const { error } = await supabase.from("crm_deals").update(patch).eq("id", id);
+  if (error) throw new Error("No se pudo guardar el próximo paso.");
+  revalidatePath("/", "layout");
 }

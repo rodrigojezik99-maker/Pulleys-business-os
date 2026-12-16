@@ -73,6 +73,7 @@ export type Deal = {
   expected_mrr: number | null;
   currency: "ARS" | "USD";
   expected_close: string | null;
+  next_step: string | null;
   next_follow_up: string | null;
   last_activity_at: string | null;
   stage_changed_at: string;
@@ -99,4 +100,23 @@ export type Activity = {
 export function formatMoney(amount: number | null | undefined, currency: "ARS" | "USD" = "ARS") {
   if (amount == null) return "";
   return new Intl.NumberFormat("es-AR", { style: "currency", currency, maximumFractionDigits: 0 }).format(amount);
+}
+
+/**
+ * Etapas simplificadas que ve el equipo. La base conserva las 10 etapas originales (el historial
+ * y las métricas siguen funcionando); cada grupo junta varias y, al elegirlo, guarda su etapa principal.
+ */
+export const GROUPS = [
+  { key: "nuevo", label: "Nuevo", stage: "nuevo", stages: ["nuevo"] },
+  { key: "contactado", label: "Contactado", stage: "contactado", stages: ["primer_contacto", "contactado", "calificado", "demo_pendiente", "demo_realizada"] },
+  { key: "propuesta", label: "Propuesta enviada", stage: "propuesta_enviada", stages: ["propuesta_enviada"] },
+  { key: "negociacion", label: "En negociación", stage: "negociacion", stages: ["negociacion"] },
+  { key: "cliente", label: "Cliente", stage: "ganado", stages: ["ganado"] },
+  { key: "perdido", label: "Perdido", stage: "perdido", stages: ["perdido"] },
+] as const satisfies readonly { key: string; label: string; stage: Stage; stages: readonly Stage[] }[];
+export type Group = (typeof GROUPS)[number];
+export type GroupKey = Group["key"];
+
+export function groupOf(stage: Stage): Group {
+  return GROUPS.find((g) => (g.stages as readonly Stage[]).includes(stage))!;
 }
