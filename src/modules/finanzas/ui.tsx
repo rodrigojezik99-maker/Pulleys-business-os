@@ -1,21 +1,8 @@
-import { SectionTabs } from "@/components/tabs";
-import { FIN_TABS, formatARS } from "./constants";
+export const formatARS = (n: number) =>
+  new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format(Math.abs(n) < 0.5 ? 0 : n);
 
-export function FinHeader({ active, action }: { active: string; action?: React.ReactNode }) {
-  return (
-    <>
-      <header>
-        <h1 className="text-2xl font-semibold">Finanzas</h1>
-        <p className="text-sm text-fg-soft">Todo consolidado en pesos. Los movimientos en USD usan el tipo de cambio cargado en cada uno.</p>
-      </header>
-      <SectionTabs tabs={FIN_TABS} active={active} action={action} />
-    </>
-  );
-}
-
-export function Money({ value: raw, className = "" }: { value: number; className?: string }) {
-  const value = Math.abs(raw) < 0.005 ? 0 : raw; // evita "-$ 0"
-  return <span className={`tabular-nums ${value < 0 ? "text-danger" : ""} ${className}`}>{formatARS(value)}</span>;
+export function Money({ value, className = "" }: { value: number; className?: string }) {
+  return <span className={`tabular-nums ${value < -0.5 ? "text-danger" : ""} ${className}`}>{formatARS(value)}</span>;
 }
 
 export function Card({ label, value, hint, tone }: { label: string; value: React.ReactNode; hint?: React.ReactNode; tone?: string }) {
@@ -27,10 +14,3 @@ export function Card({ label, value, hint, tone }: { label: string; value: React
     </div>
   );
 }
-
-const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-export const monthLabel = (period: string) => `${MONTHS[Number(period.slice(5, 7)) - 1]} ${period.slice(2, 4)}`;
-export const monthLong = (period: string) => {
-  const s = new Intl.DateTimeFormat("es-AR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${period}T12:00:00Z`));
-  return s.charAt(0).toUpperCase() + s.slice(1);
-};
