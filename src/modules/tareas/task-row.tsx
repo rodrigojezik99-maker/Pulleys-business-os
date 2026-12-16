@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useTransition } from "react";
 import { Trash2 } from "lucide-react";
 import { trashTask, updateTask } from "./actions";
@@ -18,7 +19,7 @@ export function TaskRow({ task, team, overdue }: { task: Task; team: Profile[]; 
       <input type="checkbox" checked={done} aria-label="Marcar como hecha"
         onChange={() => start(() => updateTask({ id: task.id, status: done ? "pendiente" : "hecha" }))}
         className="size-4 accent-[var(--brand)]" />
-      <span className={`min-w-0 flex-1 ${done ? "text-fg-soft line-through" : ""}`}>{task.title}</span>
+      <Link href={`/tareas/${task.id}`} className={`min-w-0 flex-1 hover:text-brand ${done ? "text-fg-soft line-through" : ""}`}>{task.title}</Link>
       <span className={`text-xs ${PRIORITY_STYLE[task.priority]}`}>{TASK_PRIORITY_LABEL[task.priority]}</span>
       {task.due_date && (
         <span className={`text-xs ${overdue ? "font-medium text-danger" : "text-fg-soft"}`}>{formatDate(task.due_date)}</span>

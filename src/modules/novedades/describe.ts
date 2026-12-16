@@ -2,11 +2,16 @@ import type { FeedEvent } from "./queries";
 import { TASK_STATUS_LABEL, type TaskStatus } from "@/lib/types";
 
 const ENTITY: Record<string, { one: string; link?: (id: string) => string }> = {
-  tasks: { one: "una tarea", link: (id) => `/tareas?id=${id}` },
+  tasks: { one: "una tarea", link: (id) => `/tareas/${id}` },
   comments: { one: "un comentario" },
   attachments: { one: "un adjunto" },
-  org_areas: { one: "un área", link: () => "/equipo" },
-  profiles: { one: "un perfil", link: () => "/equipo" },
+  org_areas: { one: "un área", link: () => "/equipo/areas" },
+  profiles: { one: "un perfil", link: (id) => `/equipo/${id}` },
+  crm_gyms: { one: "un gimnasio", link: (id) => `/crm/gimnasios/${id}` },
+  crm_contacts: { one: "un contacto" },
+  crm_deals: { one: "una oportunidad", link: (id) => `/crm/oportunidades/${id}` },
+  crm_activities: { one: "una interacción del CRM" },
+  processes: { one: "un proceso", link: (id) => `/equipo/procesos/${id}` },
   tags: { one: "una etiqueta" },
   entity_tags: { one: "una etiqueta" },
   "auth.sessions": { one: "sesiones", link: () => "/config/sesiones" },
@@ -15,7 +20,8 @@ const ENTITY: Record<string, { one: string; link?: (id: string) => string }> = {
 /** Convierte un evento de auditoría en una frase legible. */
 export function describe(e: FeedEvent, titles: Map<string, string>) {
   const ent = ENTITY[e.table_name] ?? { one: e.table_name };
-  const title = (e.row_id && titles.get(e.row_id)) || (e.after?.title as string) || (e.before?.title as string) || null;
+  const title = (e.row_id && titles.get(e.row_id)) || (e.after?.title as string) || (e.before?.title as string)
+    || (e.after?.name as string) || (e.before?.name as string) || (e.after?.full_name as string) || null;
   const named = title ? `«${title}»` : ent.one;
   const link = e.row_id && ent.link && e.action !== "delete" ? ent.link(e.row_id) : undefined;
 

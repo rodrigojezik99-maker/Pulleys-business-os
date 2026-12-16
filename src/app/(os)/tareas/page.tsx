@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { requireMember } from "@/lib/supabase/server";
 import { bucketByDue, listOpenTasks, listTeam } from "@/modules/tareas/queries";
 import { TaskForm } from "@/modules/tareas/task-form";
@@ -47,6 +48,8 @@ function ByDue({ tasks, team }: { tasks: Task[]; team: Profile[] }) {
 export default async function TareasPage({ searchParams }: PageProps<"/tareas">) {
   const { supabase, userId } = await requireMember();
   const params = await searchParams;
+  // Enlaces viejos de notificaciones (/tareas?id=…) van a la ficha.
+  if (typeof params.id === "string") redirect(`/tareas/${encodeURIComponent(params.id)}`);
   const view: View = VIEWS.some((v) => v.key === params.vista) ? (params.vista as View) : "mias";
 
   const [team, tasks] = await Promise.all([
@@ -99,7 +102,7 @@ export default async function TareasPage({ searchParams }: PageProps<"/tareas">)
                 <ul className="space-y-2">
                   {col.map((t) => (
                     <li key={t.id} className="rounded-lg border border-line bg-panel p-3 text-sm">
-                      <p>{t.title}</p>
+                      <Link href={`/tareas/${t.id}`} className="hover:text-brand">{t.title}</Link>
                       <p className="mt-1 text-xs text-fg-soft">
                         {(name(t.assignee_id)?.short_name || name(t.assignee_id)?.full_name) ?? "Sin responsable"}
                         {t.due_date ? ` · vence ${formatDate(t.due_date)}` : ""}

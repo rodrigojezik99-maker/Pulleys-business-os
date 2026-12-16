@@ -117,7 +117,7 @@ export default async function DashboardPage() {
         <h2 className="mb-1 font-semibold">Próximos indicadores</h2>
         <p className="mb-3 text-sm text-fg-soft">Aparecen acá cuando cada módulo esté conectado a datos reales.</p>
         <ul className="grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
-          {Object.entries(PHASES).filter(([k]) => k !== "crm").map(([, m]) => (
+          {Object.entries(PHASES).filter(([k]) => k !== "crm" && k !== "equipo").map(([, m]) => (
             <li key={m.title} className="flex justify-between rounded-lg bg-muted px-3 py-2"><span>{m.title}</span><span className="text-fg-soft">Fase {m.phase}</span></li>
           ))}
         </ul>

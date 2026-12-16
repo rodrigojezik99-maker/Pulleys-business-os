@@ -29,11 +29,12 @@ export async function countUnreadFeed(supabase: Db, userId: string) {
 
 export async function listFeed(
   supabase: Db,
-  opts: { limit?: number; actorId?: string; table?: string } = {},
+  opts: { limit?: number; actorId?: string; table?: string; rowId?: string } = {},
 ) {
   let q = supabase.from("activity_feed").select("*").order("created_at", { ascending: false }).limit(opts.limit ?? 100);
   if (opts.actorId) q = q.eq("actor_id", opts.actorId);
   if (opts.table) q = q.eq("table_name", opts.table);
+  if (opts.rowId) q = q.eq("row_id", opts.rowId);
   const { data, error } = await q;
   if (error) throw error;
   return (data ?? []) as FeedEvent[];

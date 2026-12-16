@@ -7,7 +7,7 @@ export async function listTeam(supabase: Db) {
   return (data ?? []) as Profile[];
 }
 
-const TASK_COLUMNS = "id, title, description, status, priority, assignee_id, due_date, completed_at, created_at, created_by";
+const TASK_COLUMNS = "id, title, description, status, priority, assignee_id, area_id, due_date, completed_at, created_at, created_by";
 
 export async function listOpenTasks(supabase: Db, opts: { assigneeId?: string } = {}) {
   let q = supabase.from("tasks").select(TASK_COLUMNS).is("deleted_at", null)
@@ -38,4 +38,20 @@ export function bucketByDue(tasks: Task[], today: string, weekEnd: string) {
     else b.despues.push(t);
   }
   return b;
+}
+
+export async function getTask(supabase: Db, id: string) {
+  const { data, error } = await supabase.from("tasks").select(`${TASK_COLUMNS}, entity_type, entity_id, updated_at`)
+    .eq("id", id).is("deleted_at", null).maybeSingle();
+  if (error) throw error;
+  return data as (Task & { entity_type: string | null; entity_id: string | null; updated_at: string }) | null;
+}
+
+export type Comment = { id: string; body: string; created_at: string; created_by: string | null };
+
+export async function listComments(supabase: Db, entityType: string, entityId: string) {
+  const { data, error } = await supabase.from("comments").select("id, body, created_at, created_by")
+    .eq("entity_type", entityType).eq("entity_id", entityId).is("deleted_at", null).order("created_at");
+  if (error) throw error;
+  return (data ?? []) as Comment[];
 }
