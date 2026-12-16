@@ -39,7 +39,7 @@ function dbError(error: { code?: string; message: string }) {
   return "No se pudo guardar. Probá de nuevo.";
 }
 
-/** Alta de prospecto: gimnasio + contacto principal + oportunidad en "Nuevo prospecto". */
+/** Alta de gimnasio: gimnasio + contacto principal + oportunidad en la etapa elegida (por defecto Prospecto). */
 export async function createProspect(_prev: FormState, formData: FormData): Promise<FormState> {
   const { supabase, userId } = await requireMember();
   const raw = Object.fromEntries(formData);
@@ -61,7 +61,8 @@ export async function createProspect(_prev: FormState, formData: FormData): Prom
       email: c.contact_email, instagram: c.contact_instagram, is_primary: true,
     });
   }
-  await supabase.from("crm_deals").insert({ gym_id: created.id, owner_id: g.owner_id ?? userId });
+  const stage = z.enum(STAGES).exclude(["perdido"]).catch("nuevo").parse(raw.stage);
+  await supabase.from("crm_deals").insert({ gym_id: created.id, owner_id: g.owner_id ?? userId, stage });
 
   revalidatePath("/", "layout");
   redirect(`/crm/gimnasios/${created.id}`);

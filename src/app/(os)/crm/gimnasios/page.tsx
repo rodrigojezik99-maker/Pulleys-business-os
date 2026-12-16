@@ -4,7 +4,8 @@ import { requireMember } from "@/lib/supabase/server";
 import { getLookups, listGyms } from "@/modules/crm/queries";
 import { listTeam } from "@/modules/tareas/queries";
 import { CrmNav, NewProspectButton, field } from "@/modules/crm/ui";
-import { STAGE_LABEL, isOpen } from "@/modules/crm/constants";
+import { isOpen } from "@/modules/crm/constants";
+import { StageQuick } from "@/modules/crm/stage-quick";
 import { formatDate, todayISO } from "@/lib/dates";
 
 export const metadata: Metadata = { title: "Gimnasios" };
@@ -14,7 +15,7 @@ export default async function GymsPage({ searchParams }: PageProps<"/crm/gimnasi
   const p = await searchParams;
   const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
   const filters = { q: str(p.q), ownerId: str(p.responsable), sourceId: str(p.fuente) };
-  const [gyms, team, { sources }] = await Promise.all([listGyms(supabase, filters), listTeam(supabase), getLookups(supabase)]);
+  const [gyms, team, { sources, lostReasons }] = await Promise.all([listGyms(supabase, filters), listTeam(supabase), getLookups(supabase)]);
   const today = todayISO();
   const name = (id: string | null) => { const t = team.find((x) => x.id === id); return t ? t.short_name || t.full_name : "—"; };
 
@@ -60,7 +61,7 @@ export default async function GymsPage({ searchParams }: PageProps<"/crm/gimnasi
                     <p className="text-xs text-fg-soft">{[g.city, g.instagram && `@${g.instagram}`].filter(Boolean).join(" · ")}</p>
                   </td>
                   <td className="px-4 py-2">{contact ? <>{contact.name}<p className="text-xs text-fg-soft">{contact.phone || contact.email}</p></> : <span className="text-fg-soft">—</span>}</td>
-                  <td className={`px-4 py-2 ${deal?.stage === "ganado" ? "font-medium text-ok" : ""}`}>{deal ? (deal.stage === "ganado" ? "✓ Cliente" : STAGE_LABEL[deal.stage]) : "—"}</td>
+                  <td className="px-4 py-2">{deal ? <StageQuick dealId={deal.id} stage={deal.stage} lostReasons={lostReasons} /> : "—"}</td>
                   <td className="px-4 py-2">{name(g.owner_id)}</td>
                   <td className={`px-4 py-2 ${fu && fu < today ? "font-medium text-danger" : ""}`}>{fu ? formatDate(fu) : "—"}</td>
                   <td className="px-4 py-2 text-fg-soft">{formatDate(g.entered_on)}</td>

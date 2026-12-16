@@ -5,7 +5,7 @@ import { getLookups } from "@/modules/crm/queries";
 import { listTeam } from "@/modules/tareas/queries";
 import { GymForm } from "@/modules/crm/gym-form";
 
-export const metadata: Metadata = { title: "Nuevo prospecto" };
+export const metadata: Metadata = { title: "Nuevo gimnasio" };
 
 export default async function NewGymPage() {
   const { supabase, userId } = await requireMember();
@@ -13,7 +13,7 @@ export default async function NewGymPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <Link href="/crm/gimnasios" className="text-sm text-fg-soft">← Gimnasios</Link>
-      <h1 className="text-2xl font-semibold">Nuevo prospecto</h1>
+      <h1 className="text-2xl font-semibold">Nuevo gimnasio</h1>
       <GymForm sources={sources} team={team} defaultOwner={userId} />
     </div>
   );
