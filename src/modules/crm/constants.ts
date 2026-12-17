@@ -125,3 +125,14 @@ export type GroupKey = Group["key"];
 export function groupOf(stage: Stage): Group {
   return GROUPS.find((g) => (g.stages as readonly Stage[]).includes(stage))!;
 }
+
+// --- Personalizaciones por gimnasio (pedido de Ro): qué se le cambió a cada uno ---
+export const CUSTOM_KINDS = ["precio", "condiciones", "funcionalidad", "otro"] as const;
+export type CustomKind = (typeof CUSTOM_KINDS)[number];
+export const CUSTOM_KIND_LABEL: Record<CustomKind, string> = {
+  precio: "Precio",
+  condiciones: "Condiciones",
+  funcionalidad: "Funcionalidad",
+  otro: "Otro",
+};
+export type Customization = { id: string; gym_id: string; kind: CustomKind; detail: string; effective_on: string; created_by: string | null };

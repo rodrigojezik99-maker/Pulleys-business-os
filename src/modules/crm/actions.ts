@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireMember } from "@/lib/supabase/server";
-import { ACTIVITY_TYPES, STAGES } from "./constants";
+import { ACTIVITY_TYPES, CUSTOM_KINDS, STAGES } from "./constants";
 
 const opt = <T extends z.ZodTypeAny>(s: T) => z.preprocess((v) => (v === "" || v === undefined ? null : v), s.nullable());
 const text = (max: number) => opt(z.string().trim().max(max));
@@ -298,4 +298,38 @@ export async function trashActivity(id: string) {
   const { error } = await supabase.from("crm_activities").update({ deleted_at: new Date().toISOString() }).eq("id", z.uuid().parse(id));
   if (error) throw new Error("No se pudo borrar.");
   revalidatePath("/", "layout");
+}
+
+// --- Personalizaciones por gimnasio (pedido de Ro): qué se le cambió (precio, condiciones…) ---
+
+const CustomFields = z.object({
+  kind: z.enum(CUSTOM_KINDS),
+  detail: z.string().trim().min(1, "Contá qué se cambió").max(2000, "Es muy largo (máximo 2000 caracteres)"),
+  effective_on: z.iso.date("Poné la fecha"),
+});
+
+export async function addCustomization(_prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = CustomFields.extend({ gym_id: z.uuid() }).safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Revisá los datos." };
+  const { supabase } = await requireMember();
+  const { error } = await supabase.from("crm_gym_customizations").insert(parsed.data);
+  if (error) return { error: "No se pudo guardar." };
+  revalidatePath(`/crm/gimnasios/${parsed.data.gym_id}`);
+  return { ok: true };
+}
+
+export async function updateCustomization(input: { id: string; gymId: string; kind: string; detail: string; effective_on: string }) {
+  const { id, gymId, ...rest } = input;
+  const data = CustomFields.parse(rest);
+  const { supabase } = await requireMember();
+  const { error } = await supabase.from("crm_gym_customizations").update(data).eq("id", z.uuid().parse(id));
+  if (error) throw new Error("No se pudo guardar.");
+  revalidatePath(`/crm/gimnasios/${z.uuid().parse(gymId)}`);
+}
+
+export async function trashCustomization(id: string, gymId: string) {
+  const { supabase } = await requireMember();
+  const { error } = await supabase.from("crm_gym_customizations").update({ deleted_at: new Date().toISOString() }).eq("id", z.uuid().parse(id));
+  if (error) throw new Error("No se pudo borrar.");
+  revalidatePath(`/crm/gimnasios/${z.uuid().parse(gymId)}`);
 }

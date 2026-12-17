@@ -11,6 +11,7 @@ import { NextStepInline, StageQuick } from "@/modules/crm/stage-quick";
 import { GymActions } from "@/modules/crm/gym-actions";
 import { formatDate, formatDateTime, todayISO } from "@/lib/dates";
 import { HistoryEntry } from "@/modules/crm/history-edit";
+import { CustomizationEntry } from "@/modules/crm/customizations";
 
 export const metadata: Metadata = { title: "Gimnasio" };
 
@@ -20,7 +21,7 @@ export default async function GymPage({ params }: PageProps<"/crm/gimnasios/[id]
   const [data, team, { sources, plans, lostReasons }, tagMap] = await Promise.all([getGym(supabase, id), listTeam(supabase), getLookups(supabase), getGymTags(supabase, [id])]);
   const tags = tagMap.get(id) ?? [];
   if (!data) notFound();
-  const { gym, contacts, deals, activities, history } = data;
+  const { gym, contacts, deals, activities, history, customizations } = data;
   // La oportunidad principal: la abierta más reciente o, si no hay, la última.
   const main = deals.find((d) => isOpen(d.stage)) ?? deals.find((d) => d.stage === "ganado") ?? deals[0];
   // Día (YYYY-MM-DD) en Buenos Aires de un timestamp.
@@ -155,6 +156,13 @@ export default async function GymPage({ params }: PageProps<"/crm/gimnasios/[id]
               ))}
               {!contacts.length && <li className="text-fg-soft">Sin contactos cargados.</li>}
             </ul>
+          </section>
+
+          <section className="space-y-3 rounded-xl border border-line bg-panel p-4 text-sm">
+            <h2 className="font-semibold">Personalizaciones <span className="text-xs font-normal text-fg-soft">· lo que se le cambió a este gimnasio</span></h2>
+            {customizations.length ? (
+              <ul className="space-y-3">{customizations.map((c) => <li key={c.id}><CustomizationEntry item={c} /></li>)}</ul>
+            ) : <p className="text-fg-soft">Sin cambios: tiene precio y condiciones estándar. Usá “+ Personalización” para registrar uno.</p>}
           </section>
 
           <section className="space-y-2 rounded-xl border border-line bg-panel p-4 text-sm">
