@@ -23,7 +23,7 @@ export type Goal = {
 
 /** Colores para las áreas (se elige uno al crear un área nueva). */
 // Paleta de Pulleys OS: lima de la marca, sus variantes y los tonos de estado de la app.
-export const AREA_COLORS = ["#c0dc45", "#e3f08f", "#7f9a2a", "#4ade80", "#fbbf24", "#f87171", "#f2f5f0", "#a9b3ad"] as const;
+export const AREA_COLORS = ["#c0dc45", "#e3f08f", "#7f9a2a", "#4ade80", "#fbbf24", "#f87171", "#1f2a24", "#6b7570"] as const;
 
 /** Áreas ya usadas, con su color (la última elección gana). */
 export function areasOf(goals: Goal[]) {

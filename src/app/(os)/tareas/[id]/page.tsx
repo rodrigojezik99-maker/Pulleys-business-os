@@ -37,7 +37,7 @@ export default async function TaskPage({ params }: PageProps<"/tareas/[id]">) {
           <h1 className="text-2xl font-semibold">{task.title}</h1>
           <p className="text-sm text-fg-soft">
             Creada por {who(task.created_by)} el {formatDateTime(task.created_at)}
-            {linked && <> · <Link href={linked.href(task.entity_id!)} className="text-brand">{linked.label}</Link></>}
+            {linked && <> · <Link href={linked.href(task.entity_id!)} className="text-brand-ink">{linked.label}</Link></>}
           </p>
         </div>
         <TrashTaskButton id={task.id} title={task.title} />

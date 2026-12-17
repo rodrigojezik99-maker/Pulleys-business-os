@@ -27,7 +27,7 @@ export function HistoryEntry(props: Props) {
       <div className="group flex items-start gap-2">
         <div className="min-w-0 flex-1">{props.children}</div>
         <button type="button" aria-label="Editar" title="Editar o borrar" onClick={() => setEditing(true)}
-          className="mt-0.5 shrink-0 text-fg-soft opacity-60 hover:text-brand hover:opacity-100">
+          className="mt-0.5 shrink-0 text-fg-soft opacity-60 hover:text-brand-ink hover:opacity-100">
           <Pencil className="size-3.5" />
         </button>
       </div>

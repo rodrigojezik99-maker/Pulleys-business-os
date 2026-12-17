@@ -18,7 +18,7 @@ export function NewGoalButton({ goals, today, horizon, compact }: { goals: Goal[
         : <button type="button" onClick={() => setOpen(!open)} className={`${primaryButton} inline-flex items-center gap-1.5`}><Plus className="size-4" />Nuevo objetivo</button>}
       {open && (
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4 pt-[max(4rem,env(safe-area-inset-top))]" onClick={() => setOpen(false)}>
-          <div className="w-full max-w-lg rounded-2xl border border-line bg-[#0e1418] p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
+          <div className="w-full max-w-lg rounded-2xl border border-line bg-panel-solid p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-lg font-semibold">Nuevo objetivo</h2>
               <button type="button" aria-label="Cerrar" onClick={() => setOpen(false)} className="text-fg-soft hover:text-fg"><X className="size-5" /></button>
@@ -90,7 +90,7 @@ export function GoalForm({ goal, goals, today, initialHorizon, onDone }: {
           <span className="text-xs text-fg-soft">Color</span>
           {AREA_COLORS.map((c) => (
             <button key={c} type="button" aria-label={`Color ${c}`} onClick={() => setColor(c)} style={{ background: c }}
-              className={`size-5 rounded-full ring-offset-2 ring-offset-[#0e1418] ${color === c ? "ring-2 ring-fg" : ""}`} />
+              className={`size-5 rounded-full ring-offset-2 ring-offset-panel-solid ${color === c ? "ring-2 ring-fg" : ""}`} />
           ))}
           <input type="hidden" name="area_color" value={color} />
         </div>
@@ -102,7 +102,7 @@ export function GoalForm({ goal, goals, today, initialHorizon, onDone }: {
           <Field label="Hoy vamos"><input name="current" inputMode="decimal" defaultValue={goal?.current ?? 0} className={field} /></Field>
         </div>
       ) : (
-        <button type="button" onClick={() => setMeasurable(true)} className="text-sm text-brand hover:underline">+ Agregar meta medible (un número)</button>
+        <button type="button" onClick={() => setMeasurable(true)} className="text-sm text-brand-ink hover:underline">+ Agregar meta medible (un número)</button>
       )}
       <div className="flex items-center gap-3 pt-1">
         <button disabled={pending} className={primaryButton}>{goal ? "Guardar" : "Crear objetivo"}</button>
@@ -128,7 +128,7 @@ export function DoneToggle({ goal }: { goal: Goal }) {
   return (
     <button type="button" disabled={pending} aria-label={done ? "Volver a abrir" : "Marcar logrado"} title={done ? "Volver a abrir" : "Marcar logrado"}
       onClick={(e) => { e.stopPropagation(); run(() => setGoalStatus(goal.id, done ? "en_curso" : "logrado")); }}
-      className={`shrink-0 rounded-md p-1 disabled:opacity-50 ${done ? "text-brand" : "text-fg-soft hover:bg-muted hover:text-brand"}`}>
+      className={`shrink-0 rounded-md p-1 disabled:opacity-50 ${done ? "text-brand-ink" : "text-fg-soft hover:bg-muted hover:text-brand-ink"}`}>
       <Check className="size-4" />
     </button>
   );
@@ -167,7 +167,7 @@ export function Expandable({ goal, goals, today, className, children }: {
             </form>
           ) : (
             <div className="flex flex-wrap items-center gap-1">
-              {isOpen && goal.target != null && <button disabled={pending} onClick={() => setMode("avance")} className={`${ghost} text-brand`}>Actualizar avance</button>}
+              {isOpen && goal.target != null && <button disabled={pending} onClick={() => setMode("avance")} className={`${ghost} text-brand-ink`}>Actualizar avance</button>}
               <button disabled={pending} onClick={() => setMode("editar")} className={ghost}><Pencil className="size-3.5" />Editar</button>
               {isOpen
                 ? <button disabled={pending} onClick={() => run(() => setGoalStatus(goal.id, "no_logrado"))} className={ghost}><X className="size-3.5" />No se logró</button>

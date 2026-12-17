@@ -38,7 +38,7 @@ export default async function EquipoPage() {
           return (
             <Link key={p.id} href={`/equipo/${p.id}`} className="space-y-3 rounded-xl border border-line bg-panel p-4 hover:border-brand">
               <div className="flex items-center gap-3">
-                <span className="flex size-10 items-center justify-center rounded-full bg-brand/15 font-semibold text-brand">
+                <span className="flex size-10 items-center justify-center rounded-full bg-brand/15 font-semibold text-brand-ink">
                   {displayName(p).slice(0, 1).toUpperCase()}
                 </span>
                 <div className="min-w-0">
@@ -51,7 +51,7 @@ export default async function EquipoPage() {
                 <Stat label="Abiertas" value={w.open} />
                 <Stat label="Vencidas" value={w.overdue} tone="text-danger" />
                 <Stat label="Hechas 7d" value={w.done} tone="text-ok" />
-                <Stat label="Oportun." value={w.deals} tone="text-brand" />
+                <Stat label="Oportun." value={w.deals} tone="text-brand-ink" />
               </div>
             </Link>
           );
@@ -59,7 +59,7 @@ export default async function EquipoPage() {
       </div>
       {load.unassigned > 0 && (
         <p className="text-sm text-fg-soft">
-          Hay <Link href="/tareas?vista=todas" className="text-brand">{load.unassigned} tarea{load.unassigned === 1 ? "" : "s"} sin responsable</Link>.
+          Hay <Link href="/tareas?vista=todas" className="text-brand-ink">{load.unassigned} tarea{load.unassigned === 1 ? "" : "s"} sin responsable</Link>.
         </p>
       )}
     </div>

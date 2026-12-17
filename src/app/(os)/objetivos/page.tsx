@@ -84,7 +84,7 @@ function SmallCard({ goal, all, today }: { goal: Goal; all: Goal[]; today: strin
         <p className={`flex-1 text-sm font-medium leading-snug ${done ? "text-fg-soft line-through" : ""}`}>{goal.title}</p>
         <DoneToggle goal={goal} />
       </div>
-      {parent && <p className="mt-0.5 truncate text-xs text-brand">↳ {parent.title}</p>}
+      {parent && <p className="mt-0.5 truncate text-xs text-brand-ink">↳ {parent.title}</p>}
       <div className="mt-2 h-1 overflow-hidden rounded-full bg-muted">
         <div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />
       </div>
@@ -141,7 +141,7 @@ export default async function ObjetivosPage({ searchParams }: PageProps<"/objeti
 
       <section className="space-y-3">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <Compass className="size-4 text-brand" />Ejes del año
+          <Compass className="size-4 text-brand-ink" />Ejes del año
           <span className="text-xs font-normal text-fg-soft">lo central, lo que ordena todo lo demás</span>
         </h2>
         {ejes.length === 0
@@ -157,7 +157,7 @@ export default async function ObjetivosPage({ searchParams }: PageProps<"/objeti
           return (
             <section key={h} className="space-y-2 rounded-2xl border border-line bg-panel p-3">
               <h2 className="flex items-center gap-2 px-1 text-sm font-semibold">
-                <Target className="size-4 text-brand" />A {HORIZON_LABEL[h]}
+                <Target className="size-4 text-brand-ink" />A {HORIZON_LABEL[h]}
                 <span className="font-normal text-fg-soft">· {list.length}</span>
                 <span className="ml-auto"><NewGoalButton goals={open} today={today} horizon={h} compact /></span>
               </h2>

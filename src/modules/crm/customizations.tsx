@@ -45,11 +45,11 @@ export function CustomizationEntry({ item }: { item: Customization }) {
     return (
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <p className="text-xs text-fg-soft"><span className="font-medium text-brand">{CUSTOM_KIND_LABEL[item.kind]}</span> · desde el {formatDate(item.effective_on)}</p>
+          <p className="text-xs text-fg-soft"><span className="font-medium text-brand-ink">{CUSTOM_KIND_LABEL[item.kind]}</span> · desde el {formatDate(item.effective_on)}</p>
           <p className="whitespace-pre-wrap">{item.detail}</p>
         </div>
         <button type="button" aria-label="Editar" title="Editar o borrar" onClick={() => setEditing(true)}
-          className="mt-0.5 shrink-0 text-fg-soft opacity-60 hover:text-brand hover:opacity-100"><Pencil className="size-3.5" /></button>
+          className="mt-0.5 shrink-0 text-fg-soft opacity-60 hover:text-brand-ink hover:opacity-100"><Pencil className="size-3.5" /></button>
       </div>
     );
   }

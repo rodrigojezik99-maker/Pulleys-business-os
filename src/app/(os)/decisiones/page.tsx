@@ -40,7 +40,7 @@ export default async function DecisionesPage({ searchParams }: PageProps<"/decis
         <DecisionItem decision={d} team={team} userId={userId}>
           <p className="font-medium leading-snug">{d.title}</p>
           {d.details && <p className="mt-0.5 line-clamp-3 whitespace-pre-wrap text-sm text-fg-soft">{d.details}</p>}
-          {closed && d.resolution && <p className="mt-1 whitespace-pre-wrap text-sm"><span className="text-brand">→</span> {d.resolution}</p>}
+          {closed && d.resolution && <p className="mt-1 whitespace-pre-wrap text-sm"><span className="text-brand-ink">→</span> {d.resolution}</p>}
           <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-fg-soft">
             <span className={d.owner_id ? "text-fg" : ""}>{name(d.owner_id) ?? "Sin responsable"}</span>
             {d.due_date && !closed && <span className={late ? "text-danger" : ""}>{late ? "venció el" : "decidir antes del"} {formatDate(d.due_date)}</span>}
@@ -57,7 +57,7 @@ export default async function DecisionesPage({ searchParams }: PageProps<"/decis
     return (
       <section className="space-y-2">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <Icon className="size-4 text-brand" />{title} <span className="font-normal text-fg-soft">· {list.length}</span>
+          <Icon className="size-4 text-brand-ink" />{title} <span className="font-normal text-fg-soft">· {list.length}</span>
           <span className="hidden text-xs font-normal text-fg-soft sm:inline">{DECISION_STATUS_HINT[status]}</span>
         </h2>
         {list.length === 0
@@ -87,7 +87,7 @@ export default async function DecisionesPage({ searchParams }: PageProps<"/decis
         <span className="text-fg-soft">Responsable:</span>
         {[{ id: undefined, label: "Todos" }, ...team.map((t) => ({ id: t.id, label: t.id === userId ? "Yo" : t.short_name || t.full_name })), { id: "nadie", label: "Sin responsable" }].map((o) => (
           <Link key={o.id ?? "todos"} href={href(view, o.id)}
-            className={`rounded-full border px-2.5 py-1 ${respId === o.id ? "border-brand bg-brand/10 text-brand" : "border-line text-fg-soft hover:text-fg"}`}>
+            className={`rounded-full border px-2.5 py-1 ${respId === o.id ? "border-brand bg-brand/10 text-brand-ink" : "border-line text-fg-soft hover:text-fg"}`}>
             {o.label}
           </Link>
         ))}

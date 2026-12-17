@@ -64,7 +64,7 @@ export function InboxActions({ item }: { item: InboxItem }) {
       <p className="whitespace-pre-wrap break-words text-sm">{item.body}</p>
       <div className="mt-2 flex flex-wrap items-center gap-1">
         {item.status === "nueva" && <>
-          <button disabled={pending} onClick={() => convert("task")} className={`${iconBtn} text-brand`}><CheckSquare className="size-3.5" />Pasar a tarea</button>
+          <button disabled={pending} onClick={() => convert("task")} className={`${iconBtn} text-brand-ink`}><CheckSquare className="size-3.5" />Pasar a tarea</button>
           <button disabled={pending} onClick={() => convert("process")} className={iconBtn}><FileText className="size-3.5" />Pasar a proceso</button>
           <button disabled={pending} onClick={() => setEditing(true)} className={iconBtn}><Pencil className="size-3.5" />Editar</button>
           <button disabled={pending} onClick={() => run(() => archiveInboxItem(item.id, true))} className={iconBtn}><Archive className="size-3.5" />Archivar</button>

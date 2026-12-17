@@ -43,7 +43,7 @@ export default async function MetricsPage({ searchParams }: PageProps<"/crm/metr
       <nav className="flex gap-2 text-sm">
         {PERIODS.map((x) => (
           <Link key={x.k} href={`/crm/metricas?periodo=${x.k}`}
-            className={`rounded-full border px-3 py-1 ${period === x.k ? "border-brand text-brand" : "border-line text-fg-soft"}`}>{x.label}</Link>
+            className={`rounded-full border px-3 py-1 ${period === x.k ? "border-brand text-brand-ink" : "border-line text-fg-soft"}`}>{x.label}</Link>
         ))}
       </nav>
 
