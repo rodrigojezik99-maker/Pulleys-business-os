@@ -2,10 +2,11 @@
 import { useState } from "react";
 import { ActivityForm, ContactForm, DealDetailsForm, GymNotesForm, NewDealButton, PastStageForm } from "./detail-forms";
 import { GymForm } from "./gym-form";
+import { CustomizationForm } from "./customizations";
 import type { Deal, Gym, Lookup, Plan } from "./constants";
 import type { Profile } from "@/lib/types";
 
-type Key = "interaccion" | "etapa" | "contacto" | "oportunidad" | "notas" | "datos";
+type Key = "interaccion" | "etapa" | "contacto" | "personalizacion" | "oportunidad" | "notas" | "datos";
 
 /**
  * Botones de acción de la ficha. Cada formulario aparece solo al tocar su botón,
@@ -19,6 +20,7 @@ export function GymActions({ gym, deal, deals, team, plans, sources, tags, userI
     { key: "interaccion", label: "+ Registrar interacción", show: true },
     { key: "etapa", label: "+ Etapa anterior", show: !!deal },
     { key: "contacto", label: "+ Contacto", show: true },
+    { key: "personalizacion", label: "+ Personalización", show: true },
     { key: "oportunidad", label: "Editar oportunidad", show: !!deal },
     { key: "notas", label: "Editar necesidad y notas", show: true },
     { key: "datos", label: "Editar datos del gimnasio", show: true },
@@ -27,6 +29,7 @@ export function GymActions({ gym, deal, deals, team, plans, sources, tags, userI
     interaccion: "Registrar una llamada, reunión o mensaje",
     etapa: "Registrar una etapa por la que pasó y no se cargó",
     contacto: "Agregar un contacto",
+    personalizacion: "Registrar algo que se le cambió a este gimnasio (precio, condiciones…)",
     oportunidad: "Datos de la oportunidad",
     notas: "Necesidad y notas",
     datos: "Datos del gimnasio",
@@ -51,6 +54,7 @@ export function GymActions({ gym, deal, deals, team, plans, sources, tags, userI
           {open === "interaccion" && <ActivityForm gymId={gym.id} deals={deals} />}
           {open === "etapa" && deal && <PastStageForm dealId={deal.id} />}
           {open === "contacto" && <ContactForm gymId={gym.id} />}
+          {open === "personalizacion" && <CustomizationForm gymId={gym.id} />}
           {open === "oportunidad" && deal && (
             <>
               <DealDetailsForm deal={deal} team={team} plans={plans} />

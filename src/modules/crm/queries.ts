@@ -1,5 +1,5 @@
 import type { Db } from "@/lib/types";
-import type { Activity, Contact, Deal, Gym, Lookup, Plan, Stage } from "./constants";
+import type { Activity, Contact, Customization, Deal, Gym, Lookup, Plan, Stage } from "./constants";
 
 export async function getLookups(supabase: Db) {
   const [sources, lostReasons, plans] = await Promise.all([
@@ -61,12 +61,14 @@ export async function listGyms(
 }
 
 export async function getGym(supabase: Db, id: string) {
-  const [gym, contacts, deals, activities] = await Promise.all([
+  const [gym, contacts, deals, activities, customizations] = await Promise.all([
     supabase.from("crm_gyms").select("*").eq("id", id).is("deleted_at", null).maybeSingle(),
     supabase.from("crm_contacts").select("*").eq("gym_id", id).is("deleted_at", null).order("is_primary", { ascending: false }),
     supabase.from("crm_deals").select(DEAL_COLS).eq("gym_id", id).is("deleted_at", null).order("created_at", { ascending: false }),
     supabase.from("crm_activities").select("id, gym_id, deal_id, type, occurred_at, summary, outcome, next_follow_up, created_by")
       .eq("gym_id", id).is("deleted_at", null).order("occurred_at", { ascending: false }),
+    supabase.from("crm_gym_customizations").select("id, gym_id, kind, detail, effective_on, created_by")
+      .eq("gym_id", id).is("deleted_at", null).order("effective_on", { ascending: false }).order("created_at", { ascending: false }),
   ]);
   if (!gym.data) return null;
   const dealIds = (deals.data ?? []).map((d) => d.id);
@@ -78,6 +80,7 @@ export async function getGym(supabase: Db, id: string) {
     contacts: (contacts.data ?? []) as Contact[],
     deals: (deals.data ?? []) as Deal[],
     activities: (activities.data ?? []) as Activity[],
+    customizations: (customizations.data ?? []) as Customization[],
     history: (history.data ?? []) as { id: string; deal_id: string; from_stage: Stage | null; to_stage: Stage; changed_by: string | null; changed_at: string }[],
   };
 }

@@ -1,5 +1,5 @@
 import {
-  Bot, Briefcase, CheckSquare, DollarSign, Camera, LayoutDashboard, Mail,
+  Bot, Briefcase, Fingerprint, Scale, CheckSquare, DollarSign, Camera, LayoutDashboard, Mail,
   Inbox, Megaphone, Target, Settings, Users, type LucideIcon,
 } from "lucide-react";
 
@@ -8,7 +8,9 @@ export type NavItem = { href: string; label: string; icon: LucideIcon };
 export const NAV: NavItem[] = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/inbox", label: "Inbox", icon: Inbox },
+  { href: "/identidad", label: "Identidad", icon: Fingerprint },
   { href: "/objetivos", label: "Objetivos", icon: Target },
+  { href: "/decisiones", label: "Decisiones", icon: Scale },
   { href: "/tareas", label: "Tareas", icon: CheckSquare },
   { href: "/equipo", label: "Equipo", icon: Users },
   { href: "/crm", label: "CRM", icon: Briefcase },
