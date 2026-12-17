@@ -46,7 +46,7 @@ export default async function DashboardPage() {
       </header>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Kpi label="Notas en el inbox" value={inboxCount} href="/inbox" tone={inboxCount ? "text-brand" : ""} />
+        <Kpi label="Notas en el inbox" value={inboxCount} href="/inbox" tone={inboxCount ? "text-brand-ink" : ""} />
         <Kpi label="Tareas abiertas" value={open.length} href="/tareas?vista=todas" />
         <Kpi label="Tareas vencidas" value={all.vencidas.length} href="/tareas?vista=todas" tone={all.vencidas.length ? "text-danger" : ""} />
         <Kpi label="Hechas en 7 días" value={done.length} href="/tareas?vista=persona" tone="text-ok" />
@@ -55,7 +55,7 @@ export default async function DashboardPage() {
       <section className="space-y-3">
         <div className="flex items-baseline justify-between">
           <h2 className="font-semibold">Comercial <span className="text-sm font-normal text-fg-soft">· últimos 30 días</span></h2>
-          <Link href="/crm/metricas" className="text-sm text-brand">Ver métricas</Link>
+          <Link href="/crm/metricas" className="text-sm text-brand-ink">Ver métricas</Link>
         </div>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
           <Kpi label="Leads nuevos" value={crm.newLeads} href="/crm/gimnasios" />
@@ -72,7 +72,7 @@ export default async function DashboardPage() {
         <section className="space-y-3">
           <div className="flex items-baseline justify-between">
             <h2 className="font-semibold">Tu foco de hoy</h2>
-            <Link href="/tareas" className="text-sm text-brand">Ver mis tareas</Link>
+            <Link href="/tareas" className="text-sm text-brand-ink">Ver mis tareas</Link>
           </div>
           {myFocus.length ? (
             <ul className="divide-y divide-line rounded-xl border border-line bg-panel">
@@ -105,7 +105,7 @@ export default async function DashboardPage() {
         <section className="space-y-3">
           <div className="flex items-baseline justify-between">
             <h2 className="font-semibold">Inbox <span className="text-sm font-normal text-fg-soft">· por procesar</span></h2>
-            <Link href="/inbox" className="text-sm text-brand">Anotar o procesar</Link>
+            <Link href="/inbox" className="text-sm text-brand-ink">Anotar o procesar</Link>
           </div>
           {inbox.length ? (
             <ul className="divide-y divide-line rounded-xl border border-line bg-panel">

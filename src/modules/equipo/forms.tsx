@@ -57,13 +57,13 @@ export function AreaEditor({ area, team }: { area: Area; team: Person[] }) {
   const [pending, start] = useTransition();
   return (
     <div className="flex gap-2">
-      <button onClick={() => setEditing((v) => !v)} className="rounded-md px-2 py-1 text-xs text-brand">{editing ? "Cerrar" : "Editar"}</button>
+      <button onClick={() => setEditing((v) => !v)} className="rounded-md px-2 py-1 text-xs text-brand-ink">{editing ? "Cerrar" : "Editar"}</button>
       <button aria-label="Eliminar área" disabled={pending}
         onClick={() => { if (confirm(`¿Eliminar el área «${area.name}»? Las tareas y procesos quedan sin área.`)) start(() => trashArea(area.id)); }}
         className="rounded-md p-1 text-fg-soft hover:text-danger"><Trash2 className="size-4" /></button>
       {editing && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setEditing(false)}>
-          <div className="w-full max-w-lg rounded-xl border border-line bg-panel p-5" onClick={(e) => e.stopPropagation()}>
+          <div className="w-full max-w-lg rounded-xl border border-line bg-panel-solid p-5" onClick={(e) => e.stopPropagation()}>
             <h3 className="mb-3 font-semibold">Editar área</h3>
             <AreaForm area={area} team={team} onDone={() => setEditing(false)} />
           </div>

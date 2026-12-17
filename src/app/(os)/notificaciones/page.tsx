@@ -16,7 +16,7 @@ export default async function NotificacionesPage() {
     <div className="space-y-6">
       <header className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Notificaciones</h1>
-        <form action={markAllNotificationsRead}><button className="text-sm text-brand">Marcar todo como leído</button></form>
+        <form action={markAllNotificationsRead}><button className="text-sm text-brand-ink">Marcar todo como leído</button></form>
       </header>
       {items.length ? (
         <ul className="divide-y divide-line rounded-xl border border-line bg-panel">

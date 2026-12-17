@@ -147,7 +147,7 @@ export function PastStageForm({ dealId }: { dealId: string }) {
 export function NewDealButton({ gymId }: { gymId: string }) {
   const [pending, start] = useTransition();
   return (
-    <button disabled={pending} className="text-sm text-fg-soft hover:text-brand disabled:opacity-60"
+    <button disabled={pending} className="text-sm text-fg-soft hover:text-brand-ink disabled:opacity-60"
       onClick={() => {
         if (confirm("¿Abrir otra oportunidad para este gimnasio? Usalo solo si es una venta distinta (por ejemplo, otro servicio). Para avanzar de etapa usá el selector de etapa.")) start(() => addDeal(gymId));
       }}>

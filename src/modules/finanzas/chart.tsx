@@ -3,7 +3,7 @@ import { formatARS } from "./ui";
 import type { Month } from "./calc";
 
 // Gráfico mes a mes, dibujado en el servidor (SVG, sin librerías).
-// Colores: slots 1–3 de la paleta validada para fondo oscuro (azul, naranja, aqua).
+// Colores: slots 1–3 de la paleta validada (se leen también sobre fondo claro) (azul, naranja, aqua).
 const C = { ingresos: "#338ced", costos: "#e76624", resultado: "#00a888" };
 type Row = { month: Month; ingresos: number; costos: number; resultado: number };
 
@@ -84,7 +84,7 @@ export function MonthlyChart({ rows, selected }: { rows: Row[]; selected: Month 
           })}
           <path d={line} fill="none" stroke={C.resultado} strokeWidth={2} strokeLinejoin="round" className="pointer-events-none" />
           {rows.map((r, i) => (
-            <circle key={r.month} cx={cx(i)} cy={y(r.resultado)} r={4} fill={C.resultado} stroke="#0e1418" strokeWidth={2} className="pointer-events-none" />
+            <circle key={r.month} cx={cx(i)} cy={y(r.resultado)} r={4} fill={C.resultado} stroke="#ffffff" strokeWidth={2} className="pointer-events-none" />
           ))}
         </svg></div>
       </div>

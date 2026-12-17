@@ -52,7 +52,7 @@ export function StageQuick({ dealId, stage, lostReasons, size = "sm" }: {
         </select>
         {current.key !== "cliente" && current.key !== "perdido" && (
           <button type="button" disabled={pending} onClick={() => go("ganado")}
-            className={`rounded-lg bg-ok font-semibold text-black disabled:opacity-60 ${lg ? "px-4 py-2 text-sm" : "px-2.5 py-1 text-xs"}`}>
+            className={`rounded-lg bg-ok font-semibold text-white disabled:opacity-60 ${lg ? "px-4 py-2 text-sm" : "px-2.5 py-1 text-xs"}`}>
             ✓ Es cliente
           </button>
         )}
@@ -81,7 +81,7 @@ export function StageQuick({ dealId, stage, lostReasons, size = "sm" }: {
             <input name="resume" type="date" required
               className="rounded-lg border border-line bg-bg px-2 py-1 text-sm text-fg" />
           </label>
-          <button className="rounded-lg bg-warn px-3 py-1 text-sm font-semibold text-black">Poner en espera</button>
+          <button className="rounded-lg bg-warn px-3 py-1 text-sm font-semibold text-white">Poner en espera</button>
           <button type="button" onClick={() => setWaitOpen(false)} className="px-2 text-sm text-fg-soft">Cancelar</button>
         </form>
       )}

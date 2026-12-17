@@ -10,14 +10,14 @@ export const metadata: Metadata = {
   title: { default: "Pulleys Business OS", template: "%s · Pulleys OS" },
   description: "Centro de operaciones interno de Pulleys",
   robots: { index: false, follow: false },
-  appleWebApp: { capable: true, title: "Pulleys OS", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "Pulleys OS", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#0a0f12",
+  themeColor: "#eef0f1",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -102,7 +102,7 @@ export default async function TareasPage({ searchParams }: PageProps<"/tareas">)
                 <ul className="space-y-2">
                   {col.map((t) => (
                     <li key={t.id} className="rounded-lg border border-line bg-panel p-3 text-sm">
-                      <Link href={`/tareas/${t.id}`} className="hover:text-brand">{t.title}</Link>
+                      <Link href={`/tareas/${t.id}`} className="hover:text-brand-ink">{t.title}</Link>
                       <p className="mt-1 text-xs text-fg-soft">
                         {(name(t.assignee_id)?.short_name || name(t.assignee_id)?.full_name) ?? "Sin responsable"}
                         {t.due_date ? ` · vence ${formatDate(t.due_date)}` : ""}

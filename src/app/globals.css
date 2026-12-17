@@ -13,34 +13,40 @@
   --color-fg-soft: var(--fg-soft);
   --color-brand: var(--brand);
   --color-brand-fg: var(--brand-fg);
+  --color-brand-ink: var(--brand-ink);
+  --color-panel-solid: var(--panel-solid);
   --color-danger: var(--danger);
   --color-ok: var(--ok);
   --color-warn: var(--warn);
 }
 
 :root {
-  /* Tema "fachada": siempre oscuro, sobre la foto de la Vía Láctea.
-     Los paneles son translúcidos (vidrio) y el acento es el verde lima del logo. */
-  color-scheme: dark;
-  --bg: rgb(8 12 15 / 0.55);
-  --panel: rgb(14 20 24 / 0.5);
-  --muted: rgb(255 255 255 / 0.07);
-  --line: rgb(255 255 255 / 0.11);
-  --fg: #f2f5f0;
-  --fg-soft: #a9b3ad;
+  /* Tema "ciudad": claro, sobre el skyline gris de la ciudad.
+     Los paneles son de vidrio blanco y el acento es el verde lima del logo.
+     --brand rellena botones; --brand-ink es el mismo verde, más oscuro, para texto. */
+  color-scheme: light;
+  --bg: rgb(255 255 255 / 0.7);
+  --panel: rgb(255 255 255 / 0.72);
+  --panel-solid: #ffffff;
+  --muted: rgb(20 30 25 / 0.06);
+  --line: rgb(20 30 25 / 0.12);
+  --fg: #141a16;
+  --fg-soft: #56615a;
   --brand: #c0dc45;
   --brand-fg: #11170a;
-  --danger: #f87171;
-  --ok: #4ade80;
-  --warn: #fbbf24;
+  --brand-ink: #4f6608;
+  --danger: #c62828;
+  --ok: #15803d;
+  --warn: #a35a00;
 }
 
 body {
   color: var(--fg);
-  background: #0a0f12;
+  background: #eef0f1;
 }
 
-/* Fondo fijo a pantalla completa. Se usa un pseudo-elemento fixed porque
+/* Fondo fijo a pantalla completa, siempre horizontal: cubre la pantalla sin
+   deformarse y deja el skyline abajo. Se usa un pseudo-elemento fixed porque
    iOS Safari no soporta background-attachment: fixed. */
 body::before {
   content: "";
@@ -48,8 +54,8 @@ body::before {
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(to bottom, rgb(6 10 12 / 0.25), rgb(6 10 12 / 0.45) 60%, rgb(6 10 12 / 0.7)),
-    url("/fachada.webp") center 35% / cover no-repeat;
+    linear-gradient(to bottom, rgb(255 255 255 / 0.35), rgb(255 255 255 / 0) 55%),
+    url("/ciudad.webp") center bottom / cover no-repeat;
 }
 
 /* Efecto vidrio en paneles. */
@@ -59,5 +65,5 @@ body::before {
   backdrop-filter: blur(14px) saturate(1.2);
 }
 
-/* Los campos de formulario usan bg-bg: un poco más opacos para leer bien. */
-input, select, textarea { color-scheme: dark; }
+/* Los campos de formulario usan bg-bg: casi opacos para leer bien. */
+input, select, textarea { color-scheme: light; }

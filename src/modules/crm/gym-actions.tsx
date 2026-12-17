@@ -40,7 +40,7 @@ export function GymActions({ gym, deal, deals, team, plans, sources, tags, userI
       <div className="flex flex-wrap gap-2">
         {actions.filter((a) => a.show).map((a) => (
           <button key={a.key} type="button" onClick={() => setOpen(open === a.key ? null : a.key)}
-            className={`rounded-lg border px-3 py-1.5 text-sm ${open === a.key ? "border-brand bg-brand/10 text-brand" : "border-line hover:border-brand"}`}>
+            className={`rounded-lg border px-3 py-1.5 text-sm ${open === a.key ? "border-brand bg-brand/10 text-brand-ink" : "border-line hover:border-brand"}`}>
             {a.label}
           </button>
         ))}

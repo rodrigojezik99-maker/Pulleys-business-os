@@ -108,7 +108,7 @@ export function DecisionItem({ decision, team, userId, children }: { decision: D
             </form>
           ) : (
             <div className="flex flex-wrap items-center gap-1">
-              {isOpen && <button disabled={pending} onClick={() => setMode("decidir")} className={`${ghost} text-brand`}><Check className="size-3.5" />Decidir</button>}
+              {isOpen && <button disabled={pending} onClick={() => setMode("decidir")} className={`${ghost} text-brand-ink`}><Check className="size-3.5" />Decidir</button>}
               {decision.status === "abierta" && <button disabled={pending} title={DECISION_STATUS_HINT.pendiente} onClick={() => run(() => setDecisionStatus(decision.id, "pendiente"))} className={ghost}><Hourglass className="size-3.5" />Pasar a pendiente</button>}
               {decision.status === "pendiente" && <button disabled={pending} title={DECISION_STATUS_HINT.abierta} onClick={() => run(() => setDecisionStatus(decision.id, "abierta"))} className={ghost}><CircleDashed className="size-3.5" />Volver a abierta</button>}
               <button disabled={pending} onClick={() => setMode("editar")} className={ghost}><Pencil className="size-3.5" />Editar</button>

@@ -80,7 +80,7 @@ export function NewNicheButton() {
     </div>
   ) : (
     <button type="button" onClick={() => setOpen(true)}
-      className="flex min-h-24 items-center justify-center gap-1.5 rounded-2xl border border-dashed border-line text-sm text-fg-soft hover:border-brand hover:text-brand">
+      className="flex min-h-24 items-center justify-center gap-1.5 rounded-2xl border border-dashed border-line text-sm text-fg-soft hover:border-brand hover:text-brand-ink">
       <Plus className="size-4" />Agregar nicho
     </button>
   );

@@ -23,7 +23,7 @@ function MonthNav({ month, current }: { month: Month; current: Month }) {
       <Link href={`/finanzas?mes=${addMonths(month, -1)}`} aria-label="Mes anterior" className={btn}><ChevronLeft className="size-4" /></Link>
       <span className="min-w-36 text-center font-medium">{monthName(month)}</span>
       <Link href={`/finanzas?mes=${addMonths(month, 1)}`} aria-label="Mes siguiente" className={btn}><ChevronRight className="size-4" /></Link>
-      {month !== current && <Link href="/finanzas" className="text-sm text-brand hover:underline">Ir a este mes</Link>}
+      {month !== current && <Link href="/finanzas" className="text-sm text-brand-ink hover:underline">Ir a este mes</Link>}
     </nav>
   );
 }

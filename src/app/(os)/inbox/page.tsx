@@ -44,7 +44,7 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
               <li key={item.id} className="p-3">
                 <p className="mb-1 text-xs text-fg-soft">
                   {who(item.created_by)} · {timeAgo(item.created_at)}
-                  {conv && <> · <Link href={conv.href(item.converted_id!)} className="text-brand hover:underline">Ver {conv.label.toLowerCase()} →</Link></>}
+                  {conv && <> · <Link href={conv.href(item.converted_id!)} className="text-brand-ink hover:underline">Ver {conv.label.toLowerCase()} →</Link></>}
                 </p>
                 <InboxActions item={item} />
               </li>
