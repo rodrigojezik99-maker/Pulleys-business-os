@@ -21,7 +21,7 @@
 }
 
 :root {
-  /* Tema "ciudad": claro, sobre el skyline gris de la ciudad.
+  /* Tema "montañas": claro, sobre las sierras verdes con niebla.
      Los paneles son de vidrio blanco y el acento es el verde lima del logo.
      --brand rellena botones; --brand-ink es el mismo verde, más oscuro, para texto. */
   color-scheme: light;
@@ -46,7 +46,8 @@ body {
 }
 
 /* Fondo fijo a pantalla completa, siempre horizontal: cubre la pantalla sin
-   deformarse y deja el skyline abajo. Se usa un pseudo-elemento fixed porque
+   deformarse. Un velo blanco suave aclara las sierras de abajo para que el
+   texto que va directo sobre el fondo se siga leyendo. Se usa un pseudo-elemento fixed porque
    iOS Safari no soporta background-attachment: fixed. */
 body::before {
   content: "";
@@ -54,8 +55,8 @@ body::before {
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(to bottom, rgb(255 255 255 / 0.35), rgb(255 255 255 / 0) 55%),
-    url("/ciudad.webp") center bottom / cover no-repeat;
+    linear-gradient(to bottom, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.6)),
+    url("/montanas.webp") center / cover no-repeat;
 }
 
 /* Efecto vidrio en paneles. */
