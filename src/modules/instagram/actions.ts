@@ -1,0 +1,61 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { requireMember } from "@/lib/supabase/server";
+import { fromLocalInput, IG_EDITABLE_STATUSES, IG_FORMATS } from "./constants";
+
+export type FormState = { error?: string; ok?: boolean };
+
+const done = () => revalidatePath("/instagram");
+const optText = (max: number) => z.preprocess((v) => (typeof v === "string" && v.trim() ? v.trim() : null), z.string().max(max, "Es muy largo").nullable());
+
+const PostInput = z.object({
+  title: z.string().trim().min(1, "Poné de qué se trata").max(200, "El título es muy largo"),
+  format: z.enum(IG_FORMATS),
+  status: z.enum(IG_EDITABLE_STATUSES).optional(),
+  pillar: optText(80),
+  brief: optText(5000),
+  caption: optText(2200),
+  scheduled_for: z.preprocess((v) => (typeof v === "string" && v ? fromLocalInput(v) ?? "invalida" : null), z.iso.datetime({ message: "Revisá la fecha" }).nullable()),
+  owner_id: z.preprocess((v) => (v ? v : null), z.uuid().nullable()),
+});
+
+export async function saveIgPost(id: string | null, _prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = PostInput.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Revisá los datos." };
+  const { supabase } = await requireMember();
+  // Una pieza aprobada o publicada se edita sin tocar su estado (el formulario no manda "status").
+  const { status, ...rest } = parsed.data;
+  const { error } = id
+    ? await supabase.from("ig_posts").update(status ? { ...rest, status, approved_by: null, approved_at: null } : rest).eq("id", z.uuid().parse(id))
+    : await supabase.from("ig_posts").insert({ ...rest, status: status ?? "idea" });
+  if (error) return { error: "No se pudo guardar." };
+  done();
+  return { ok: true };
+}
+
+/** Pasos del flujo: mandar a aprobar, aprobar, marcar publicada, descartar o volver atrás. */
+export async function setIgPostStatus(id: string, step: "revision" | "aprobado" | "publicado" | "descartado" | "preparacion", permalink?: string) {
+  const s = z.enum(["revision", "aprobado", "publicado", "descartado", "preparacion"]).parse(step);
+  const { supabase, userId } = await requireMember();
+  const now = new Date().toISOString();
+  const patch: Record<string, unknown> = { status: s };
+  if (s === "aprobado") Object.assign(patch, { approved_by: userId, approved_at: now });
+  if (s === "revision" || s === "preparacion") Object.assign(patch, { approved_by: null, approved_at: null, published_at: null });
+  if (s === "publicado") {
+    const link = z.preprocess((v) => (typeof v === "string" && v.trim() ? v.trim() : null),
+      z.url({ protocol: /^https$/ }).max(500).nullable()).safeParse(permalink ?? "");
+    if (!link.success) throw new Error("El link tiene que empezar con https://");
+    Object.assign(patch, { published_at: now, ig_permalink: link.data });
+  }
+  const { error } = await supabase.from("ig_posts").update(patch).eq("id", z.uuid().parse(id));
+  if (error) throw new Error("No se pudo guardar.");
+  done();
+}
+
+export async function trashIgPost(id: string) {
+  const { supabase } = await requireMember();
+  const { error } = await supabase.from("ig_posts").update({ deleted_at: new Date().toISOString() }).eq("id", z.uuid().parse(id));
+  if (error) throw new Error("No se pudo eliminar.");
+  done();
+}
