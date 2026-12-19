@@ -6,7 +6,7 @@ import { PROMPT_CATEGORIES } from "./constants";
 
 export type FormState = { error?: string; ok?: boolean };
 
-const done = () => revalidatePath("/prompts");
+const done = () => revalidatePath("/equipo/procesos");
 const optText = (max: number) => z.preprocess((v) => (typeof v === "string" && v.trim() ? v.trim() : null), z.string().max(max, "Es muy largo").nullable());
 
 const PromptInput = z.object({

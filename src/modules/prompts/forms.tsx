@@ -1,9 +1,9 @@
 "use client";
 import { useActionState, useEffect, useState, useTransition } from "react";
-import { Check, ChevronDown, ChevronUp, Copy, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, Copy, Pencil, Plus, Search, Sparkles, Trash2, X } from "lucide-react";
 import { Field, field, primaryButton } from "@/components/form";
 import { savePrompt, trashPrompt, type FormState } from "./actions";
-import { PROMPT_CATEGORIES, PROMPT_CATEGORY_LABEL, PROMPT_TOOLS, type Prompt } from "./constants";
+import { filterPrompts, PROMPT_CATEGORIES, PROMPT_CATEGORY_LABEL, PROMPT_TOOLS, type Prompt } from "./constants";
 
 const ghost = "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-fg-soft hover:bg-muted hover:text-fg disabled:opacity-50";
 
@@ -118,5 +118,74 @@ export function PromptCard({ prompt, meta }: { prompt: Prompt; meta: React.React
       </div>
       {error && <p className="text-sm text-danger">{error}</p>}
     </div>
+  );
+}
+
+const chip = (active: boolean) => `rounded-full border px-2.5 py-1 ${active ? "border-brand bg-brand/10 text-brand-ink" : "border-line text-fg-soft hover:text-fg"}`;
+
+/** Desplegable "Prompts" dentro de Equipo > Procesos: buscar, filtrar, copiar y cargar prompts. */
+export function PromptsPanel({ prompts, people, userId }: { prompts: Prompt[]; people: { id: string; name: string }[]; userId: string }) {
+  const [q, setQ] = useState("");
+  const [cat, setCat] = useState<string>();
+  const [autor, setAutor] = useState<string>();
+  const items = filterPrompts(prompts, { q, cat, autor });
+  const name = (id: string | null) => people.find((p) => p.id === id)?.name ?? null;
+  const used = PROMPT_CATEGORIES.filter((c) => prompts.some((p) => p.category === c));
+  const authors = people.filter((p) => prompts.some((x) => x.created_by === p.id));
+
+  return (
+    <details className="group rounded-xl border border-line bg-panel">
+      <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 [&::-webkit-details-marker]:hidden">
+        <Sparkles className="size-4 text-brand-ink" />
+        <span className="font-semibold">Prompts</span>
+        <span className="text-sm text-fg-soft">· {prompts.length}</span>
+        <span className="hidden flex-1 text-xs text-fg-soft sm:inline">los prompts que nos dieron buen resultado</span>
+        <ChevronDown className="ml-auto size-4 text-fg-soft transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="space-y-3 border-t border-line p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          {prompts.length > 0 && (
+            <div className="relative min-w-0 flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-soft" />
+              <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar en título, prompt o herramienta…" className={`${field} pl-9 text-base md:text-sm`} />
+            </div>
+          )}
+          <NewPromptButton />
+        </div>
+        {prompts.length > 0 && (
+          <div className="space-y-1.5 text-xs">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-fg-soft">Categoría:</span>
+              <button type="button" onClick={() => setCat(undefined)} className={chip(!cat)}>Todas</button>
+              {used.map((c) => <button type="button" key={c} onClick={() => setCat(c)} className={chip(cat === c)}>{PROMPT_CATEGORY_LABEL[c]}</button>)}
+            </div>
+            {authors.length > 1 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-fg-soft">Anotado por:</span>
+                <button type="button" onClick={() => setAutor(undefined)} className={chip(!autor)}>Todos</button>
+                {authors.map((p) => <button type="button" key={p.id} onClick={() => setAutor(p.id)} className={chip(autor === p.id)}>{p.id === userId ? "Yo" : p.name}</button>)}
+              </div>
+            )}
+          </div>
+        )}
+        {prompts.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-line p-4 text-center text-sm text-fg-soft">Todavía no hay prompts. Tocá &quot;Nuevo prompt&quot; y pegá el primero que te haya servido.</p>
+        ) : items.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-line p-4 text-center text-sm text-fg-soft">Ningún prompt coincide con la búsqueda.</p>
+        ) : (
+          <ul className="divide-y divide-line rounded-xl border border-line">
+            {items.map((p) => (
+              <li key={p.id}>
+                <PromptCard prompt={p} meta={<>
+                  <span className="text-fg">{PROMPT_CATEGORY_LABEL[p.category]}</span>
+                  {p.tool && <span>{p.tool}</span>}
+                  <span>{name(p.created_by) ? `Anotado por ${name(p.created_by)}` : "Anotado"}</span>
+                </>} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </details>
   );
 }
