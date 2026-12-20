@@ -59,3 +59,12 @@ export async function trashIgPost(id: string) {
   if (error) throw new Error("No se pudo eliminar.");
   done();
 }
+
+/** Desconecta la cuenta de Instagram (borra el token guardado). */
+export async function disconnectInstagram() {
+  const { supabase } = await requireMember();
+  const { error } = await supabase.from("ig_connection")
+    .update({ deleted_at: new Date().toISOString(), token_cipher: "desconectado" }).eq("slot", 1);
+  if (error) throw new Error("No se pudo desconectar.");
+  revalidatePath("/instagram/estadisticas");
+}

@@ -3,7 +3,7 @@ import { useActionState, useEffect, useState, useTransition } from "react";
 import { Check, ExternalLink, Pencil, Plus, RotateCcw, Send, Trash2, Upload, X } from "lucide-react";
 import { Field, field, primaryButton } from "@/components/form";
 import type { Profile } from "@/lib/types";
-import { saveIgPost, setIgPostStatus, trashIgPost, type FormState } from "./actions";
+import { disconnectInstagram, saveIgPost, setIgPostStatus, trashIgPost, type FormState } from "./actions";
 import { IG_FORMATS, IG_FORMAT_LABEL, IG_PILLARS, IG_STATUS_LABEL, IG_STATUS_STYLE, toLocalInput, type IgPost } from "./constants";
 
 const ghost = "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-fg-soft hover:bg-muted hover:text-fg disabled:opacity-50";
@@ -169,5 +169,20 @@ export function IgPostItem({ post, team, userId, when, defaultOpen = false }: { 
         </div>
       )}
     </div>
+  );
+}
+
+/** Botón para desconectar la cuenta (pide confirmación). */
+export function DisconnectButton() {
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <span className="inline-flex items-center gap-2">
+      <button type="button" disabled={pending} className={`${ghost} hover:text-danger`} onClick={() => {
+        if (!confirm("¿Desconectar la cuenta de Instagram? Se borra el acceso guardado; los datos del calendario quedan.")) return;
+        start(async () => { try { setError(null); await disconnectInstagram(); } catch (e) { setError(e instanceof Error ? e.message : "No se pudo."); } });
+      }}>{pending ? "Desconectando…" : "Desconectar"}</button>
+      {error && <span className="text-xs text-danger">{error}</span>}
+    </span>
   );
 }
