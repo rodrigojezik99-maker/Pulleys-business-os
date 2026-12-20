@@ -92,3 +92,23 @@ export function groupByDay(posts: IgPost[]) {
   }
   return map;
 }
+
+export const IG_TABS = [
+  { href: "/instagram", label: "Contenido" },
+  { href: "/instagram/estadisticas", label: "Estadísticas" },
+];
+
+export type FollowerDay = { day: string; followers_count: number };
+
+/** Diferencia de seguidores contra la foto más reciente de hace al menos `days` días (o la más vieja). */
+export function followerDelta(rows: FollowerDay[], days: number, today: string) {
+  if (rows.length < 2) return null;
+  const sorted = [...rows].sort((a, b) => a.day.localeCompare(b.day));
+  const last = sorted.at(-1)!;
+  const limit = new Date(`${today}T12:00:00Z`);
+  limit.setUTCDate(limit.getUTCDate() - days);
+  const cut = limit.toISOString().slice(0, 10);
+  const base = [...sorted].reverse().find((r) => r.day <= cut) ?? sorted[0];
+  if (base.day === last.day) return null;
+  return { delta: last.followers_count - base.followers_count, since: base.day };
+}

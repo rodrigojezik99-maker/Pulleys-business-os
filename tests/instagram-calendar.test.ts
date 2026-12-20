@@ -1,7 +1,7 @@
 // Ejecutar: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dayInBA, fromLocalInput, groupByDay, monthGrid, parseMonth, shiftMonth, toLocalInput, type IgPost } from "../src/modules/instagram/constants.ts";
+import { dayInBA, followerDelta, fromLocalInput, groupByDay, monthGrid, parseMonth, shiftMonth, toLocalInput, type IgPost } from "../src/modules/instagram/constants.ts";
 
 const p = (id: string, scheduled_for: string | null): IgPost => ({
   id, title: id, format: "post", status: "idea", pillar: null, brief: null, caption: null, scheduled_for, owner_id: null,
@@ -39,4 +39,16 @@ test("agrupa por día y ordena por hora; ignora las que no tienen fecha", () => 
   const map = groupByDay([p("tarde", "2026-12-20T22:00:00Z"), p("sin", null), p("manana", "2026-12-20T13:00:00Z")]);
   assert.deepEqual([...map.keys()], ["2026-12-20"]);
   assert.deepEqual(map.get("2026-12-20")!.map((x) => x.id), ["manana", "tarde"]);
+});
+
+test("delta de seguidores contra la foto de hace 7 días", () => {
+  const rows = [
+    { day: "2026-12-01", followers_count: 100 },
+    { day: "2026-12-12", followers_count: 120 },
+    { day: "2026-12-14", followers_count: 125 },
+    { day: "2026-12-20", followers_count: 140 },
+  ];
+  assert.deepEqual(followerDelta(rows, 7, "2026-12-20"), { delta: 20, since: "2026-12-12" });
+  assert.deepEqual(followerDelta(rows, 30, "2026-12-20"), { delta: 40, since: "2026-12-01" });
+  assert.equal(followerDelta(rows.slice(0, 1), 7, "2026-12-20"), null);
 });

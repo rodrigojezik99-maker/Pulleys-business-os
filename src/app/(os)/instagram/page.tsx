@@ -5,8 +5,9 @@ import { requireMember } from "@/lib/supabase/server";
 import { listTeam } from "@/modules/tareas/queries";
 import { listIgPosts } from "@/modules/instagram/queries";
 import { IgPostItem, NewIgPostButton } from "@/modules/instagram/forms";
-import { groupByDay, IG_FORMAT_LABEL, IG_STATUS_STYLE, monthGrid, parseMonth, shiftMonth, type IgPost } from "@/modules/instagram/constants";
+import { groupByDay, IG_FORMAT_LABEL, IG_TABS, IG_STATUS_STYLE, monthGrid, parseMonth, shiftMonth, type IgPost } from "@/modules/instagram/constants";
 import { formatDate, formatDateTime, todayISO } from "@/lib/dates";
+import { SectionTabs } from "@/components/tabs";
 
 export const metadata: Metadata = { title: "Instagram" };
 
@@ -45,6 +46,7 @@ export default async function InstagramPage({ searchParams }: PageProps<"/instag
         </div>
         <NewIgPostButton team={team} userId={userId} />
       </header>
+      <SectionTabs tabs={IG_TABS} active="/instagram" />
 
       <div className="flex flex-wrap gap-2 text-xs">
         {(["idea", "preparacion", "revision", "aprobado", "publicado"] as const).map((s) => (
@@ -141,8 +143,8 @@ export default async function InstagramPage({ searchParams }: PageProps<"/instag
       )}
 
       <section className="rounded-xl border border-dashed border-line bg-panel p-4 text-sm">
-        <p className="flex items-center gap-2 font-medium"><PlugZap className="size-4 text-brand-ink" />Próximo: conectar la cuenta de Instagram</p>
-        <p className="mt-1 text-fg-soft">Con la cuenta conectada, &quot;Marcar publicada&quot; pasa a publicar sola en Instagram, y acá mismo van a aparecer seguidores, estadísticas de cada posteo, comentarios y mensajes directos.</p>
+        <p className="flex items-center gap-2 font-medium"><PlugZap className="size-4 text-brand-ink" />Próximo: publicar con un tick</p>
+        <p className="mt-1 text-fg-soft">Con la cuenta conectada (pestaña Estadísticas), &quot;Marcar publicada&quot; va a pasar a publicar sola en Instagram. Después vienen comentarios y mensajes directos.</p>
       </section>
     </div>
   );
