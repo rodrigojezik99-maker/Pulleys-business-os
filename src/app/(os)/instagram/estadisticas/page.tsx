@@ -16,7 +16,8 @@ const ERRORS: Record<string, string> = {
   config: "Faltan las claves de la app de Meta en el servidor.",
   cancelado: "Se canceló la conexión en Instagram.",
   state: "La conexión expiró o no se pudo validar. Probá de nuevo.",
-  meta: "Instagram rechazó la conexión. Revisá que la cuenta sea Profesional y tenga un rol en la app de Meta.",
+  meta: "Meta rechazó la conexión. Revisá que la cuenta sea Profesional y esté en el portfolio comercial.",
+  sin_cuenta: "Se conectó, pero no se compartió ninguna cuenta de Instagram. Al conectar, elegí la cuenta de Pulleys.",
   guardar: "Se conectó pero no se pudo guardar. Probá de nuevo.",
 };
 const TYPE: Record<string, string> = { IMAGE: "Post", CAROUSEL_ALBUM: "Carrusel", VIDEO: "Video", REELS: "Reel" };
@@ -43,14 +44,14 @@ export default async function EstadisticasPage({ searchParams }: PageProps<"/ins
       {stats.state === "config" && (
         <section className="rounded-xl border border-dashed border-line bg-panel p-5 text-sm">
           <p className="flex items-center gap-2 font-medium"><PlugZap className="size-4 text-brand-ink" />Falta configurar la app de Meta</p>
-          <p className="mt-1 text-fg-soft">Para conectar la cuenta hacen falta tres variables en Vercel: <code>INSTAGRAM_APP_ID</code>, <code>INSTAGRAM_APP_SECRET</code> e <code>IG_TOKEN_KEY</code>. Cuando estén cargadas, acá aparece el botón &quot;Conectar Instagram&quot;.</p>
+          <p className="mt-1 text-fg-soft">Para conectar la cuenta hacen falta cuatro variables en Vercel: <code>META_APP_ID</code>, <code>META_APP_SECRET</code>, <code>META_CONFIG_ID</code> e <code>IG_TOKEN_KEY</code>. Cuando estén cargadas, acá aparece el botón &quot;Conectar Instagram&quot;.</p>
         </section>
       )}
 
       {stats.state === "desconectado" && (
         <section className="rounded-xl border border-dashed border-line bg-panel p-6 text-center">
           <p className="font-medium">La cuenta de Instagram todavía no está conectada.</p>
-          <p className="mx-auto mt-1 max-w-md text-sm text-fg-soft">Se entra con el usuario de Instagram de Pulleys y se aceptan los permisos. El acceso queda guardado cifrado y se renueva solo.</p>
+          <p className="mx-auto mt-1 max-w-md text-sm text-fg-soft">Se entra con Meta, se elige el portfolio &quot;Pulleys System&quot; y la cuenta de Instagram de Pulleys. El acceso queda guardado cifrado.</p>
           {/* Link común (no <Link>): es una ruta del servidor que redirige a Instagram. */}
           <a href="/api/instagram/connect" className={`${connectBtn} mt-4`}><PlugZap className="size-4" />Conectar Instagram</a>
         </section>
@@ -87,7 +88,7 @@ export default async function EstadisticasPage({ searchParams }: PageProps<"/ins
                 </div>
               </div>
               <div className="flex items-center gap-2 text-xs text-fg-soft">
-                <span>Acceso válido hasta {formatDate(stats.expiresAt.slice(0, 10))} (se renueva solo)</span>
+                <span>{stats.expiresAt ? `Acceso válido hasta ${formatDate(stats.expiresAt.slice(0, 10))}` : "Acceso sin vencimiento"}</span>
                 <DisconnectButton />
               </div>
             </section>

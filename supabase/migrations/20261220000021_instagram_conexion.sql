@@ -1,4 +1,5 @@
--- Motor de Instagram, paso 2: conectar la cuenta de Pulleys (Instagram API con login de Instagram).
+-- Motor de Instagram, paso 2: conectar la cuenta de Pulleys (Instagram API con inicio de sesión unificado:
+-- Facebook Login for Business con una configuración que da un token de usuario del sistema).
 -- ig_connection: una sola fila con la cuenta conectada. El token de Meta se guarda CIFRADO
 -- (AES-256-GCM) con la clave IG_TOKEN_KEY, que vive solo en el servidor (Vercel). Aunque alguien
 -- del equipo lea la fila, sin esa clave el token no sirve.
@@ -10,7 +11,7 @@ create table public.ig_connection (
   ig_user_id text not null check (char_length(ig_user_id) <= 100),
   username text check (username is null or char_length(username) <= 100),
   token_cipher text not null check (char_length(token_cipher) <= 4000),
-  token_expires_at timestamptz not null,
+  token_expires_at timestamptz, -- null: el token no vence (usuario del sistema)
   token_refreshed_at timestamptz not null default now(),
   scopes text check (scopes is null or char_length(scopes) <= 1000),
   created_at timestamptz not null default now(),

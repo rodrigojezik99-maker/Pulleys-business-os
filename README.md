@@ -24,10 +24,11 @@ npm run dev
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | Front y servidor | URL del proyecto Supabase |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Front y servidor | Clave publicable (`sb_publishable_...`). Es pública por diseño; los datos los protege RLS |
-| `INSTAGRAM_APP_ID` | Solo servidor | ID de la app de Instagram (Meta > App > Instagram > Configuración de la API con inicio de sesión de Instagram) |
-| `INSTAGRAM_APP_SECRET` | Solo servidor | Clave secreta de esa misma sección |
+| `META_APP_ID` | Solo servidor | Identificador de la app "Pulleys OS" (Meta > Configuración de la app > Básica) |
+| `META_APP_SECRET` | Solo servidor | Clave secreta de la app (misma pantalla) |
+| `META_CONFIG_ID` | Solo servidor | ID de la configuración de Facebook Login for Business (inicio de sesión unificado de Instagram) |
 | `IG_TOKEN_KEY` | Solo servidor | Texto largo al azar para cifrar el token de Instagram en la base. Si se cambia, hay que volver a conectar la cuenta |
-| `INSTAGRAM_REDIRECT_URI` | Solo servidor (opcional) | URL de vuelta registrada en Meta. Por defecto `https://<dominio>/api/instagram/callback` |
+| `INSTAGRAM_REDIRECT_URI` | Solo servidor (opcional) | URL de redireccionamiento registrada en Meta. Por defecto `https://<dominio>/api/instagram/callback` |
 
 Las claves privadas (service role, Meta, Google, Anthropic, Higgsfield) nunca van al frontend ni al repositorio.
 

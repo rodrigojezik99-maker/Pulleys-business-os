@@ -1,10 +1,10 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { requireMember } from "@/lib/supabase/server";
-import { encryptToken, exchangeCode, fetchProfile, metaConfig, MetaError } from "@/modules/instagram/meta";
+import { assignedInstagramAccounts, encryptToken, exchangeCode, fetchProfile, metaConfig, MetaError } from "@/modules/instagram/meta";
 import { redirectUriFor, STATE_COOKIE } from "@/modules/instagram/oauth";
 
-// Vuelta desde Instagram: valida el state, cambia el código por un token largo y lo guarda cifrado.
+// Vuelta desde Meta: valida el state, cambia el código por el token y lo guarda cifrado.
 export async function GET(request: NextRequest) {
   const { supabase } = await requireMember();
   const back = (q: string) => {
@@ -25,14 +25,16 @@ export async function GET(request: NextRequest) {
 
   try {
     const t = await exchangeCode(cfg, redirectUriFor(request), code);
-    const profile = await fetchProfile(t.token);
+    const [igId] = await assignedInstagramAccounts(t.token);
+    if (!igId) return back("error=sin_cuenta");
+    const profile = await fetchProfile(t.token, igId);
     const row = {
-      ig_user_id: profile.id || t.userId,
+      ig_user_id: igId,
       username: profile.username ?? null,
       token_cipher: encryptToken(t.token, cfg.tokenKey),
-      token_expires_at: new Date(Date.now() + t.expiresIn * 1000).toISOString(),
+      token_expires_at: t.expiresIn ? new Date(Date.now() + t.expiresIn * 1000).toISOString() : null,
       token_refreshed_at: new Date().toISOString(),
-      scopes: t.scopes,
+      scopes: null,
       deleted_at: null,
     };
     const { error } = await supabase.from("ig_connection").upsert({ slot: 1, ...row }, { onConflict: "slot" });
