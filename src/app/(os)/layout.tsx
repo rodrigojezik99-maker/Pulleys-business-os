@@ -4,6 +4,7 @@ import { Sidebar } from "@/components/shell/sidebar";
 import { Topbar } from "@/components/shell/topbar";
 import { countInbox } from "@/modules/inbox/queries";
 import { PageSkeleton } from "@/components/page-skeleton";
+import { ServiceWorkerRegister } from "@/modules/push/sw-register";
 
 // La estructura (sidebar) se envía al instante; lo que depende de la sesión llega por streaming.
 // Cada página vuelve a verificar la sesión con requireMember().
@@ -26,6 +27,7 @@ async function TopbarData() {
 export default function OsLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="flex min-h-screen">
+      <ServiceWorkerRegister />
       <Sidebar feedBadge={<Suspense fallback={null}><FeedBadge /></Suspense>} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Suspense fallback={<div className="h-[calc(3.5rem+env(safe-area-inset-top))] border-b border-line bg-panel" />}>

@@ -24,6 +24,9 @@ npm run dev
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | Front y servidor | URL del proyecto Supabase |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Front y servidor | Clave publicable (`sb_publishable_...`). Es pública por diseño; los datos los protege RLS |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Front y servidor | Clave pública VAPID para las notificaciones push (`npx web-push generate-vapid-keys`) |
+| `VAPID_PRIVATE_KEY` | Solo servidor | Clave privada VAPID (par de la anterior). Si se cambia el par, cada persona tiene que volver a activar las notificaciones |
+| `CRON_SECRET` | Solo servidor | Texto largo al azar. Tiene que ser igual al secreto `push_cron_secret` de Supabase Vault |
 
 Las claves privadas (service role, Meta, Google, Anthropic, Higgsfield) nunca van al frontend ni al repositorio.
 
@@ -54,3 +57,14 @@ supabase/migrations/        SQL versionado (aplicado en pulleys-os)
 2. Authentication > Users: invitar a Rodra, Miguel y Felicitas.
 3. Authentication > URL Configuration: Site URL con el dominio de Vercel.
 4. JWT expiry: 600 segundos (10 minutos), para que una revocación se aplique rápido.
+
+## Notificaciones push (resumen diario a las 10:00)
+
+1. Cada persona abre Pulleys OS desde el ícono de inicio (en iPhone es obligatorio), entra a la campanita
+   (Notificaciones) y toca **Activar**. Con **Probar** confirma que llegan.
+2. Todos los días a las 13:00 UTC (10:00 en Buenos Aires) `pg_cron` llama a `/api/push/diario` con `CRON_SECRET`.
+   La ruta pide a `push_daily_digest()` las tareas y los seguimientos del CRM de cada persona que vencen hoy o
+   están atrasados, y manda un push a cada dispositivo suscripto.
+3. Secretos en Supabase Vault (una sola vez, por SQL):
+   `select vault.create_secret('<CRON_SECRET>', 'push_cron_secret');`
+   `select vault.create_secret('https://<dominio>', 'push_app_url');`

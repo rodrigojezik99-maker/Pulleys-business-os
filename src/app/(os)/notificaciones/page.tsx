@@ -3,6 +3,7 @@ import Link from "next/link";
 import { requireMember } from "@/lib/supabase/server";
 import { markAllNotificationsRead } from "@/modules/config/actions";
 import { timeAgo } from "@/lib/dates";
+import { PushToggle } from "@/modules/push/push-toggle";
 
 export const metadata: Metadata = { title: "Notificaciones" };
 
@@ -18,6 +19,7 @@ export default async function NotificacionesPage() {
         <h1 className="text-2xl font-semibold">Notificaciones</h1>
         <form action={markAllNotificationsRead}><button className="text-sm text-brand-ink">Marcar todo como leído</button></form>
       </header>
+      <PushToggle />
       {items.length ? (
         <ul className="divide-y divide-line rounded-xl border border-line bg-panel">
           {items.map((n) => (
