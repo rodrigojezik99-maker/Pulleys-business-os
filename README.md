@@ -24,6 +24,11 @@ npm run dev
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | Front y servidor | URL del proyecto Supabase |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Front y servidor | Clave publicable (`sb_publishable_...`). Es pública por diseño; los datos los protege RLS |
+| `META_APP_ID` | Solo servidor | Identificador de la app "Pulleys OS" (Meta > Configuración de la app > Básica) |
+| `META_APP_SECRET` | Solo servidor | Clave secreta de la app (misma pantalla) |
+| `META_CONFIG_ID` | Solo servidor | ID de la configuración de Facebook Login for Business (inicio de sesión unificado de Instagram) |
+| `IG_TOKEN_KEY` | Solo servidor | Texto largo al azar para cifrar el token de Instagram en la base. Si se cambia, hay que volver a conectar la cuenta |
+| `INSTAGRAM_REDIRECT_URI` | Solo servidor (opcional) | URL de redireccionamiento registrada en Meta. Por defecto `https://<dominio>/api/instagram/callback` |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Front y servidor | Clave pública VAPID para las notificaciones push (`npx web-push generate-vapid-keys`) |
 | `VAPID_PRIVATE_KEY` | Solo servidor | Clave privada VAPID (par de la anterior). Si se cambia el par, cada persona tiene que volver a activar las notificaciones |
 | `CRON_SECRET` | Solo servidor | Texto largo al azar. Tiene que ser igual al secreto `push_cron_secret` de Supabase Vault |

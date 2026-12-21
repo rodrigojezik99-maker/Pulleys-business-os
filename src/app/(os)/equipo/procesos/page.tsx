@@ -6,15 +6,17 @@ import { EmptyState, field } from "@/components/form";
 import { EQUIPO_TABS, PROCESS_STATUS_LABEL, PROCESS_STATUS_STYLE, displayName } from "@/modules/equipo/constants";
 import { listAreas, listPeople, listProcesses } from "@/modules/equipo/queries";
 import { formatDate } from "@/lib/dates";
+import { listPrompts } from "@/modules/prompts/queries";
+import { PromptsPanel } from "@/modules/prompts/forms";
 
 export const metadata: Metadata = { title: "Procesos" };
 
 export default async function ProcesosPage({ searchParams }: PageProps<"/equipo/procesos">) {
-  const { supabase } = await requireMember();
+  const { supabase, userId } = await requireMember();
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.slice(0, 80) : "";
   const area = typeof sp.area === "string" ? sp.area : "";
-  const [areas, people] = await Promise.all([listAreas(supabase), listPeople(supabase)]);
+  const [areas, people, prompts] = await Promise.all([listAreas(supabase), listPeople(supabase), listPrompts(supabase)]);
   const processes = await listProcesses(supabase, { q: q || undefined, areaId: areas.some((a) => a.id === area) ? area : undefined });
   const areaName = (id: string | null) => areas.find((a) => a.id === id)?.name;
   const person = (id: string | null) => { const p = people.find((x) => x.id === id); return p ? displayName(p) : null; };
@@ -53,6 +55,8 @@ export default async function ProcesosPage({ searchParams }: PageProps<"/equipo/
           ))}
         </ul>
       ) : <EmptyState>{q || area ? "No hay procesos con ese filtro." : "Todavía no hay procesos documentados."}</EmptyState>}
+
+      <PromptsPanel prompts={prompts} people={people.map((p) => ({ id: p.id, name: displayName(p) }))} userId={userId} />
     </div>
   );
 }
