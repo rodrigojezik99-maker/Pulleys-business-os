@@ -1,7 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/login", "/auth"];
+// /api/push/diario no tiene sesión: la protege CRON_SECRET.
+const PUBLIC_PATHS = ["/login", "/auth", "/api/push/diario"];
 
 /**
  * Renueva la sesión en cada request (refresh token rotativo) y manda al login
