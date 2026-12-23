@@ -55,6 +55,25 @@ export async function graph<T>(path: string, token: string, params: Record<strin
   return call<T>(`${GRAPH}${path}?${new URLSearchParams({ ...params, access_token: token })}`);
 }
 
+const post = (path: string, params: Record<string, string>) => call<unknown>(`${GRAPH}${path}`, { method: "POST", body: new URLSearchParams(params) });
+
+/** false solo si Meta dice con claridad que falta el permiso de mensajes. */
+export async function canReadMessages(token: string) {
+  const r = await graph<{ data?: { permission: string; status: string }[] }>("/me/permissions", token).catch(() => null);
+  return !r?.data?.length || r.data.some((p) => p.permission === "instagram_manage_messages" && p.status === "granted");
+}
+
+/** Registra la URL de avisos en la app de Meta (Meta la verifica en el momento) y suscribe la cuenta a sus mensajes. */
+export async function subscribeMessages(cfg: Config, conn: { token: string; ig_user_id: string }, callbackUrl: string, verifyToken: string) {
+  await post(`/${cfg.appId}/subscriptions`, {
+    object: "instagram", fields: "messages", callback_url: callbackUrl, verify_token: verifyToken, access_token: `${cfg.appId}|${cfg.appSecret}`,
+  });
+  await post(`/${conn.ig_user_id}/subscribed_apps`, { subscribed_fields: "messages", access_token: conn.token });
+}
+
+export const unsubscribeMessages = (conn: { token: string; ig_user_id: string }) =>
+  call<unknown>(`${GRAPH}/${conn.ig_user_id}/subscribed_apps?${new URLSearchParams({ access_token: conn.token })}`, { method: "DELETE" });
+
 /** Cuentas de Instagram que el portfolio compartió con la app (con este token, /me es el usuario del sistema). */
 export async function assignedInstagramAccounts(token: string) {
   const r = await graph<{ data: { id: string | number }[] }>("/me/assigned_instagram_accounts", token);

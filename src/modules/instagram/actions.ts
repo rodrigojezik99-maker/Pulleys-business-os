@@ -2,6 +2,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireMember } from "@/lib/supabase/server";
+import { canReadMessages, getConnection, metaConfig, MetaError, subscribeMessages, unsubscribeMessages } from "./meta";
+import { hashKey, storeKeyOf, verifyTokenOf } from "./webhook";
 import { fromLocalInput, IG_EDITABLE_STATUSES, IG_FORMATS } from "./constants";
 
 export type FormState = { error?: string; ok?: boolean };
@@ -63,8 +65,46 @@ export async function trashIgPost(id: string) {
 /** Desconecta la cuenta de Instagram (borra el token guardado). */
 export async function disconnectInstagram() {
   const { supabase } = await requireMember();
+  const cfg = metaConfig();
+  const conn = cfg && await getConnection(supabase, cfg).catch(() => null);
+  if (conn) await unsubscribeMessages(conn).catch(() => null); // Si Meta no responde, igual se borra el acceso.
   const { error } = await supabase.from("ig_connection")
-    .update({ deleted_at: new Date().toISOString(), token_cipher: "desconectado" }).eq("slot", 1);
+    .update({ deleted_at: new Date().toISOString(), token_cipher: "desconectado", webhook_key_hash: null, webhook_enabled_at: null }).eq("slot", 1);
   if (error) throw new Error("No se pudo desconectar.");
   revalidatePath("/instagram/estadisticas");
+}
+
+/** Pide a Meta que avise cada mensaje nuevo a /api/instagram/webhook. Se puede repetir sin problema. */
+export async function enableMessages(): Promise<FormState> {
+  const { supabase } = await requireMember();
+  const cfg = metaConfig();
+  // Siempre el dominio de producción: Meta no puede entrar a las vistas previas de Vercel.
+  const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  const origin = process.env.INSTAGRAM_REDIRECT_URI ? new URL(process.env.INSTAGRAM_REDIRECT_URI).origin : host ? `https://${host}` : null;
+  if (!cfg || !origin) return { error: "Falta configurar la app de Meta en el servidor." };
+  try {
+    const conn = await getConnection(supabase, cfg);
+    if (!conn) return { error: "Primero conectá la cuenta en Instagram > Estadísticas." };
+    if (!(await canReadMessages(conn.token))) {
+      return { error: "Falta el permiso de mensajes (instagram_manage_messages). Agregalo en la configuración de Meta y volvé a conectar la cuenta." };
+    }
+    // La clave va primero: si Meta manda un mensaje apenas se suscribe, ya se puede guardar.
+    const key = await supabase.from("ig_connection").update({ webhook_key_hash: hashKey(storeKeyOf(cfg.tokenKey)) }).eq("id", conn.id);
+    if (key.error) return { error: "No se pudo guardar." };
+    await subscribeMessages(cfg, conn, `${origin}/api/instagram/webhook`, verifyTokenOf(cfg.tokenKey));
+    const { error } = await supabase.from("ig_connection").update({ webhook_enabled_at: new Date().toISOString() }).eq("id", conn.id);
+    if (error) return { error: "Meta aceptó, pero no se pudo guardar. Probá de nuevo." };
+  } catch (e) {
+    console.error("instagram activar mensajes", e instanceof Error ? e.message : e);
+    return { error: e instanceof MetaError ? `Meta no lo aceptó: ${e.message}` : "No se pudo activar. Probá de nuevo." };
+  }
+  revalidatePath("/inbox/instagram");
+  return { ok: true };
+}
+
+export async function setThreadPending(id: string, pending: boolean) {
+  const { supabase } = await requireMember();
+  const { error } = await supabase.from("ig_threads").update({ pending: z.boolean().parse(pending) }).eq("id", z.uuid().parse(id));
+  if (error) throw new Error("No se pudo guardar.");
+  revalidatePath("/", "layout"); // El contador del menú también cambia.
 }

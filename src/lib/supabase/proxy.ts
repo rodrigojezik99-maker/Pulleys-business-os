@@ -1,8 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-// /api/push/diario no tiene sesión: la protege CRON_SECRET.
-const PUBLIC_PATHS = ["/login", "/auth", "/api/push/diario"];
+// Sin sesión: /api/push/diario la protege CRON_SECRET y /api/instagram/webhook, la firma de Meta.
+const PUBLIC_PATHS = ["/login", "/auth", "/api/push/diario", "/api/instagram/webhook"];
 
 /**
  * Renueva la sesión en cada request (refresh token rotativo) y manda al login
