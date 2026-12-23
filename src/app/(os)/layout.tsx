@@ -3,16 +3,18 @@ import { requireMember } from "@/lib/supabase/server";
 import { Sidebar } from "@/components/shell/sidebar";
 import { Topbar } from "@/components/shell/topbar";
 import { countInbox } from "@/modules/inbox/queries";
+import { countPendingThreads } from "@/modules/instagram/messages";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { ServiceWorkerRegister } from "@/modules/push/sw-register";
 
 // La estructura (sidebar) se envía al instante; lo que depende de la sesión llega por streaming.
 // Cada página vuelve a verificar la sesión con requireMember().
 
-/** Notas del inbox sin procesar. */
+/** Notas del inbox sin procesar más conversaciones de Instagram sin atender. */
 async function FeedBadge() {
   const { supabase } = await requireMember();
-  const n = await countInbox(supabase);
+  const [notes, chats] = await Promise.all([countInbox(supabase), countPendingThreads(supabase)]);
+  const n = notes + chats;
   if (!n) return null;
   return <span className="rounded-full bg-brand px-1.5 text-xs font-medium text-brand-fg">{n > 99 ? "99+" : n}</span>;
 }

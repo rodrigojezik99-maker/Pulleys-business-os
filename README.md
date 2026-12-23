@@ -63,6 +63,17 @@ supabase/migrations/        SQL versionado (aplicado en pulleys-os)
 3. Authentication > URL Configuration: Site URL con el dominio de Vercel.
 4. JWT expiry: 600 segundos (10 minutos), para que una revocación se aplique rápido.
 
+## Mensajes de Instagram en el Inbox
+
+1. Meta avisa cada mensaje a `/api/instagram/webhook` (campo `messages`). La ruta valida la firma con `META_APP_SECRET`
+   y guarda con `ig_store_messages()`. No hace falta ninguna variable nueva: las claves del aviso salen de `IG_TOKEN_KEY`
+   (si se cambia, hay que volver a conectar la cuenta y tocar **Activar mensajes**).
+2. Requisitos en Meta: app publicada (modo Live), permiso `instagram_manage_messages` y, en la app de Instagram,
+   "Permitir acceso a los mensajes" activado.
+3. En **Inbox > Instagram**, tocar **Activar mensajes** una sola vez, desde producción. Registra la URL y suscribe la cuenta.
+4. Llegan los mensajes desde ese momento; los anteriores no se importan. Se responde desde Instagram, y al responder la
+   conversación pasa sola a "Atendidos".
+
 ## Notificaciones push (resumen diario a las 10:00)
 
 1. Cada persona abre Pulleys OS desde el ícono de inicio (en iPhone es obligatorio), entra a la campanita
