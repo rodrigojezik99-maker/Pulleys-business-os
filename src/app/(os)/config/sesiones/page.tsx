@@ -5,7 +5,7 @@ import { RevokeButton } from "@/modules/config/session-buttons";
 
 export const metadata: Metadata = { title: "Sesiones" };
 
-type SessionRow = { session_id: string; user_id: string; full_name: string; user_agent: string | null; ip: string | null; created_at: string; refreshed_at: string | null };
+type SessionRow = { session_id: string; user_id: string; full_name: string; user_agent: string | null; ip: string | null; created_at: string; refreshed_at: string | null; oauth_client?: string | null };
 
 function device(ua: string | null) {
   if (!ua) return "Dispositivo desconocido";
@@ -36,7 +36,7 @@ export default async function SesionesPage() {
           <ul className="divide-y divide-line rounded-xl border border-line bg-panel">
             {rows.filter((r) => r.user_id === uid).map((r) => (
               <li key={r.session_id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
-                <span className="flex-1">{device(r.user_agent)}</span>
+                <span className="flex-1">{r.oauth_client ? `Conector: ${r.oauth_client}` : device(r.user_agent)}</span>
                 <span className="text-xs text-fg-soft">{r.ip ?? "IP desconocida"}</span>
                 <span className="text-xs text-fg-soft">Último uso {formatDateTime(r.refreshed_at ?? r.created_at)}</span>
                 <RevokeButton userId={uid} sessionId={r.session_id} label="Revocar" confirmText="¿Revocar esta sesión?" />

@@ -2,7 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // Sin sesión: /api/push/diario la protege CRON_SECRET y /api/instagram/webhook, la firma de Meta.
-const PUBLIC_PATHS = ["/login", "/auth", "/api/push/diario", "/api/instagram/webhook"];
+// /api/mcp valida el token de cada integrante; /.well-known solo dice dónde iniciar sesión.
+const PUBLIC_PATHS = ["/login", "/auth", "/api/push/diario", "/api/instagram/webhook", "/api/mcp", "/.well-known/oauth-protected-resource"];
 
 /**
  * Renueva la sesión en cada request (refresh token rotativo) y manda al login

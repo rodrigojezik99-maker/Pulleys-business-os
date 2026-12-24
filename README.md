@@ -84,3 +84,30 @@ supabase/migrations/        SQL versionado (aplicado en pulleys-os)
 3. Secretos en Supabase Vault (una sola vez, por SQL):
    `select vault.create_secret('<CRON_SECRET>', 'push_cron_secret');`
    `select vault.create_secret('https://<dominio>', 'push_app_url');`
+
+## Conector de Claude (MCP)
+
+Cada integrante conecta Pulleys OS a su propia cuenta de Claude y le pide cosas por texto o por voz. Claude entra con el
+usuario de esa persona: lo que crea queda a su nombre en el historial.
+
+| Herramienta | Qué hace |
+|---|---|
+| `listar_tareas`, `crear_tarea` | Tareas abiertas por persona, estado o vencimiento; crear con responsable, prioridad y fecha |
+| `listar_ideas`, `anotar_idea` | Notas sin procesar del Inbox; anotar una nueva |
+| `buscar_gimnasios`, `ver_gimnasio`, `seguimientos_crm` | CRM, solo lectura |
+
+No edita ni borra nada, y no ve finanzas, objetivos ni Instagram. El límite está dos veces: esas herramientas no existen, y la
+base rechaza el resto a cualquier token emitido para Claude (políticas `oauth: …`, migración `20261224000024`). Una tabla nueva
+creada con `setup_business_table()` nace cerrada; para abrirla: `select public.limit_oauth_access('tabla', '{select}')`.
+
+Activación (una sola vez, en este orden):
+
+1. Aplicar la migración `20261224000024_mcp_oauth.sql`. Siempre antes del paso 3: sin ella, el token de Claude podría todo.
+2. Publicar la app.
+3. Supabase > Authentication > OAuth Server: activar el servidor, **Authorization Path** `/oauth/consent` y permitir el registro
+   dinámico de clientes. El Site URL tiene que ser el dominio de producción.
+
+Para conectarse, cada persona: Claude > Personalizar > Conectores > Agregar conector personalizado, con la URL
+`https://<dominio>/api/mcp`, iniciar sesión en Pulleys OS y tocar **Permitir**. Se corta desde Configuración > Sesiones.
+
+El acceso solo se entrega a `https://claude.ai/api/mcp/auth_callback`; cualquier otro programa que lo pida queda bloqueado.
