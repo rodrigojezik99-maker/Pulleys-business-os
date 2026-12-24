@@ -95,8 +95,9 @@ usuario de esa persona: lo que crea queda a su nombre en el historial.
 | `listar_tareas`, `crear_tarea` | Tareas abiertas por persona, estado o vencimiento; crear con responsable, prioridad y fecha |
 | `listar_ideas`, `anotar_idea` | Notas sin procesar del Inbox; anotar una nueva |
 | `buscar_gimnasios`, `ver_gimnasio`, `seguimientos_crm` | CRM, solo lectura |
+| `ver_calendario_instagram` | Publicaciones planificadas por fecha y estado, solo lectura |
 
-No edita ni borra nada, y no ve finanzas, objetivos ni Instagram. El límite está dos veces: esas herramientas no existen, y la
+No edita, borra ni publica nada, y no ve finanzas, objetivos ni mensajes de Instagram. El límite está dos veces: esas herramientas no existen, y la
 base rechaza el resto a cualquier token emitido para Claude (políticas `oauth: …`, migración `20261224000024`). Una tabla nueva
 creada con `setup_business_table()` nace cerrada; para abrirla: `select public.limit_oauth_access('tabla', '{select}')`.
 

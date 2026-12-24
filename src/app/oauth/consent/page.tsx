@@ -8,8 +8,8 @@ import { isClaudeCallback } from "@/modules/mcp/rules";
 
 export const metadata: Metadata = { title: "Conectar Claude" };
 
-const CAN = ["Ver tareas, ideas del Inbox y CRM (incluye contactos)", "Crear tareas y anotar ideas a tu nombre"];
-const CANNOT = ["Editar ni borrar nada", "Ver finanzas, objetivos ni mensajes de Instagram"];
+const CAN = ["Ver tareas, ideas del Inbox, CRM (incluye contactos) y calendario de Instagram", "Crear tareas y anotar ideas a tu nombre"];
+const CANNOT = ["Editar ni borrar nada", "Publicar en Instagram", "Ver finanzas, objetivos ni mensajes de Instagram"];
 
 function Problem({ children }: { children: React.ReactNode }) {
   return <p className="rounded-lg bg-muted p-3 text-sm text-danger">{children}</p>;

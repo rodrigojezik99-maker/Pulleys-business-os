@@ -1,6 +1,6 @@
 -- Conector de Claude (MCP). Cada integrante autoriza a Claude con su propio usuario, y el token que recibe
 -- Claude es un token de Supabase. Para que ese token no sirva para más de lo que ofrece el MCP, la base
--- lo limita por su cuenta: todo cerrado, salvo leer tareas, ideas y CRM, y crear tareas e ideas.
+-- lo limita por su cuenta: todo cerrado, salvo leer tareas, ideas, CRM y calendario de Instagram, y crear tareas e ideas.
 -- Las sesiones normales de la app no traen client_id y siguen igual que siempre.
 
 create or replace function public.is_oauth_client()
@@ -54,6 +54,7 @@ select public.limit_oauth_access('crm_gyms', '{select}');
 select public.limit_oauth_access('crm_contacts', '{select}');
 select public.limit_oauth_access('crm_deals', '{select}');
 select public.limit_oauth_access('crm_activities', '{select}');
+select public.limit_oauth_access('ig_posts', '{select}');
 
 create policy "oauth: sin archivos" on storage.objects as restrictive
   for all to authenticated
