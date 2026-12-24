@@ -4,6 +4,11 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    // Volver a una sección vista hace menos de 30 s es instantáneo. Guardar algo limpia esta memoria,
+    // así que solo puede quedar viejo (hasta 30 s) lo que cambió otra persona.
+    staleTimes: { dynamic: 30 },
+  },
   async headers() {
     return [
       {

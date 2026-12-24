@@ -15,9 +15,13 @@ export const NAV: NavItem[] = [
   { href: "/equipo", label: "Equipo", icon: Users },
   { href: "/crm", label: "CRM", icon: Briefcase },
   { href: "/instagram", label: "Instagram", icon: Camera },
-  { href: "/marketing", label: "Marketing", icon: Megaphone },
   { href: "/finanzas", label: "Finanzas", icon: DollarSign },
+  { href: "/config", label: "Configuración", icon: Settings },
+];
+
+/** Módulos que todavía no se construyeron: van aparte, al final del menú. */
+export const NAV_SOON: NavItem[] = [
+  { href: "/marketing", label: "Marketing", icon: Megaphone },
   { href: "/email", label: "Email", icon: Mail },
   { href: "/ia", label: "Inteligencia Artificial", icon: Bot },
-  { href: "/config", label: "Configuración", icon: Settings },
 ];
