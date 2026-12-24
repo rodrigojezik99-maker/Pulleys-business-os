@@ -68,3 +68,8 @@ body::before {
 
 /* Los campos de formulario usan bg-bg: casi opacos para leer bien. */
 input, select, textarea { color-scheme: light; }
+
+/* En pantallas táctiles, iOS hace zoom al tocar un campo con letra menor a 16px. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"]), select, textarea { font-size: 16px !important; }
+}

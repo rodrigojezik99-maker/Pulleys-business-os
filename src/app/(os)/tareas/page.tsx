@@ -5,6 +5,7 @@ import { requireMember } from "@/lib/supabase/server";
 import { bucketByDue, listOpenTasks, listTeam } from "@/modules/tareas/queries";
 import { TaskForm } from "@/modules/tareas/task-form";
 import { TaskRow } from "@/modules/tareas/task-row";
+import { LinkPending } from "@/components/link-pending";
 import { addDaysISO, formatDate, todayISO } from "@/lib/dates";
 import { TASK_STATUS_LABEL, type Profile, type Task, type TaskStatus } from "@/lib/types";
 
@@ -70,8 +71,8 @@ export default async function TareasPage({ searchParams }: PageProps<"/tareas">)
       <nav className="flex gap-1 rounded-lg bg-muted p-1 text-sm">
         {VIEWS.map((v) => (
           <Link key={v.key} href={`/tareas?vista=${v.key}`}
-            className={`flex-1 rounded-md px-3 py-1.5 text-center ${view === v.key ? "bg-panel font-medium shadow-sm" : "text-fg-soft"}`}>
-            {v.label}
+            className={`flex flex-1 items-center justify-center rounded-md px-2 py-2 text-center md:px-3 md:py-1.5 ${view === v.key ? "bg-panel font-medium shadow-sm" : "text-fg-soft"}`}>
+            <LinkPending>{v.label}</LinkPending>
           </Link>
         ))}
       </nav>

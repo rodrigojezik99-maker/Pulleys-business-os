@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LinkPending } from "./link-pending";
 
 /** Pestañas de sección (CRM, Equipo, Finanzas…). */
 export function SectionTabs({ tabs, active, action }: { tabs: { href: string; label: string }[]; active: string; action?: React.ReactNode }) {
@@ -8,7 +9,7 @@ export function SectionTabs({ tabs, active, action }: { tabs: { href: string; la
         {tabs.map((t) => (
           <Link key={t.href} href={t.href}
             className={`whitespace-nowrap rounded-md px-3 py-1.5 ${active === t.href ? "bg-panel font-medium shadow-sm" : "text-fg-soft"}`}>
-            {t.label}
+            <LinkPending>{t.label}</LinkPending>
           </Link>
         ))}
       </nav>
