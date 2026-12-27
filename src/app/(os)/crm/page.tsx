@@ -3,8 +3,9 @@ import Link from "next/link";
 import { requireMember } from "@/lib/supabase/server";
 import { getGymTags, getLookups, listPipeline, type PipelineCard } from "@/modules/crm/queries";
 import { listTeam } from "@/modules/tareas/queries";
-import { CrmNav, NewProspectButton, TagChips } from "@/modules/crm/ui";
+import { CrmNav, TagChips } from "@/modules/crm/ui";
 import { GROUPS, formatMoney, groupOf, isOpen, type Lookup } from "@/modules/crm/constants";
+import { QuickAddProspect } from "@/modules/crm/quick-add";
 import { NextStepInline, StageQuick } from "@/modules/crm/stage-quick";
 import { todayISO } from "@/lib/dates";
 import type { Profile } from "@/lib/types";
@@ -51,7 +52,8 @@ export default async function PipelinePage({ searchParams }: PageProps<"/crm">) 
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-semibold">CRM</h1>
-      <CrmNav active="/crm" action={<NewProspectButton />} />
+      <CrmNav active="/crm" />
+      <QuickAddProspect />
       <div className="flex items-center gap-3 text-sm">
         <Link href="/crm" className={!mine ? "font-medium text-brand-ink" : "text-fg-soft"}>Todas</Link>
         <Link href="/crm?de=mi" className={mine ? "font-medium text-brand-ink" : "text-fg-soft"}>Mías</Link>
@@ -101,8 +103,7 @@ export default async function PipelinePage({ searchParams }: PageProps<"/crm">) 
       ) : (
         <div className="rounded-xl border border-dashed border-line bg-panel p-10 text-center">
           <p className="font-medium">Todavía no hay gimnasios cargados.</p>
-          <p className="mt-1 text-sm text-fg-soft">Cargá el primero y aparece acá.</p>
-          <div className="mt-4"><NewProspectButton /></div>
+          <p className="mt-1 text-sm text-fg-soft">Escribí arriba el nombre del primero y aparece acá.</p>
         </div>
       )}
     </div>

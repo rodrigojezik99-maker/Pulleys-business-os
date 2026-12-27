@@ -3,8 +3,9 @@ import Link from "next/link";
 import { requireMember } from "@/lib/supabase/server";
 import { getGymTags, getLookups, listGyms } from "@/modules/crm/queries";
 import { listTeam } from "@/modules/tareas/queries";
-import { CrmNav, NewProspectButton, TagChips, field } from "@/modules/crm/ui";
+import { CrmNav, TagChips, field } from "@/modules/crm/ui";
 import { GROUPS, groupOf, isOpen, type Stage } from "@/modules/crm/constants";
+import { QuickAddProspect } from "@/modules/crm/quick-add";
 import { StageQuick } from "@/modules/crm/stage-quick";
 import { formatDate, todayISO } from "@/lib/dates";
 
@@ -31,7 +32,8 @@ export default async function GymsPage({ searchParams }: PageProps<"/crm/gimnasi
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-semibold">CRM</h1>
-      <CrmNav active="/crm/gimnasios" action={<NewProspectButton />} />
+      <CrmNav active="/crm/gimnasios" />
+      <QuickAddProspect />
       <form className="grid gap-2 sm:grid-cols-[1fr_auto_auto_auto_auto_auto]">
         <input name="q" defaultValue={filters.q} placeholder="Buscar por nombre, ciudad o Instagram" className={field} />
         <select name="etapa" defaultValue={stageFilter ?? ""} className={field}>
