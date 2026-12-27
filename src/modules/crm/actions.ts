@@ -86,6 +86,27 @@ export async function createProspect(_prev: FormState, formData: FormData): Prom
   redirect(`/crm/gimnasios/${created.id}`);
 }
 
+/**
+ * Alta solo con el nombre (pedido de Ro): queda a cargo de quien lo carga, en la primera etapa y sin próximo
+ * paso, así aparece en Pendientes para completarlo después.
+ */
+export async function quickAddProspect(name: string): Promise<{ id?: string; error?: string }> {
+  const { supabase, userId } = await requireMember();
+  const parsed = GymFields.shape.name.safeParse(name);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message };
+  const { data: gym, error } = await supabase.from("crm_gyms")
+    .insert({ name: parsed.data, owner_id: userId }).select("id").single();
+  if (error) return { error: dbError(error) };
+  const { error: dealError } = await supabase.from("crm_deals").insert({ gym_id: gym.id, owner_id: userId, stage: "nuevo" });
+  if (dealError) {
+    // Sin oportunidad no se vería en Etapas: se descarta para que al reintentar no quede duplicado.
+    await supabase.from("crm_gyms").update({ deleted_at: new Date().toISOString() }).eq("id", gym.id);
+    return { error: dbError(dealError) };
+  }
+  revalidatePath("/", "layout");
+  return { id: gym.id };
+}
+
 export async function updateGym(_prev: FormState, formData: FormData): Promise<FormState> {
   const { supabase } = await requireMember();
   const id = z.uuid().parse(formData.get("id"));
