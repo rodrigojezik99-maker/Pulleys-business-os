@@ -8,7 +8,7 @@ import { redirectUriFor, STATE_COOKIE } from "@/modules/instagram/oauth";
 export async function GET(request: Request) {
   await requireMember();
   const cfg = metaConfig();
-  if (!cfg) return NextResponse.redirect(new URL("/instagram/estadisticas?error=config", request.url));
+  if (!cfg) return NextResponse.redirect(new URL("/marketing/estadisticas?error=config", request.url));
   const state = randomBytes(24).toString("base64url");
   const res = NextResponse.redirect(authorizeUrl(cfg, redirectUriFor(request), state));
   res.cookies.set(STATE_COOKIE, state, { httpOnly: true, secure: true, sameSite: "lax", path: "/api/instagram", maxAge: 600 });

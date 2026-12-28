@@ -8,7 +8,7 @@ import { fromLocalInput, IG_EDITABLE_STATUSES, IG_FORMATS } from "./constants";
 
 export type FormState = { error?: string; ok?: boolean };
 
-const done = () => revalidatePath("/instagram");
+const done = () => revalidatePath("/marketing");
 const optText = (max: number) => z.preprocess((v) => (typeof v === "string" && v.trim() ? v.trim() : null), z.string().max(max, "Es muy largo").nullable());
 
 const PostInput = z.object({
@@ -71,7 +71,7 @@ export async function disconnectInstagram() {
   const { error } = await supabase.from("ig_connection")
     .update({ deleted_at: new Date().toISOString(), token_cipher: "desconectado", webhook_key_hash: null, webhook_enabled_at: null }).eq("slot", 1);
   if (error) throw new Error("No se pudo desconectar.");
-  revalidatePath("/instagram/estadisticas");
+  revalidatePath("/marketing/estadisticas");
 }
 
 /** Pide a Meta que avise cada mensaje nuevo a /api/instagram/webhook. Se puede repetir sin problema. */
@@ -98,7 +98,7 @@ export async function enableMessages(): Promise<FormState> {
     console.error("instagram activar mensajes", e instanceof Error ? e.message : e);
     return { error: e instanceof MetaError ? `Meta no lo aceptó: ${e.message}` : "No se pudo activar. Probá de nuevo." };
   }
-  revalidatePath("/inbox/instagram");
+  revalidatePath("/marketing/mensajes");
   return { ok: true };
 }
 

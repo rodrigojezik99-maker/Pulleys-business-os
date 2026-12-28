@@ -25,7 +25,7 @@ function Ring({ pct }: { pct: number }) {
     <div className="relative size-14 shrink-0">
       <svg viewBox="0 0 56 56" className="size-14 -rotate-90">
         <circle cx="28" cy="28" r={r} fill="none" strokeWidth="5" className="stroke-muted" />
-        <circle cx="28" cy="28" r={r} fill="none" strokeWidth="5" strokeLinecap="round" className="stroke-brand"
+        <circle cx="28" cy="28" r={r} fill="none" strokeWidth="5" strokeLinecap="round" className="draw stroke-brand" style={{ "--len": c } as React.CSSProperties}
           strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} />
       </svg>
       <span className="absolute inset-0 grid place-items-center text-xs font-semibold tabular-nums">{pct}%</span>
@@ -86,7 +86,7 @@ function SmallCard({ goal, all, today }: { goal: Goal; all: Goal[]; today: strin
       </div>
       {parent && <p className="mt-0.5 truncate text-xs text-brand-ink">↳ {parent.title}</p>}
       <div className="mt-2 h-1 overflow-hidden rounded-full bg-muted">
-        <div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />
+        <div className="grow-x h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />
       </div>
       <div className="mt-1.5 flex items-center gap-3 text-[11px] text-fg-soft">
         <span className="tabular-nums" title={p?.label}>{pct}%</span>

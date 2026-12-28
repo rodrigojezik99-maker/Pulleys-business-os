@@ -87,7 +87,7 @@ export default async function DecisionesPage({ searchParams }: PageProps<"/decis
         <span className="text-fg-soft">Responsable:</span>
         {[{ id: undefined, label: "Todos" }, ...team.map((t) => ({ id: t.id, label: t.id === userId ? "Yo" : t.short_name || t.full_name })), { id: "nadie", label: "Sin responsable" }].map((o) => (
           <Link key={o.id ?? "todos"} href={href(view, o.id)}
-            className={`rounded-full border px-2.5 py-1 ${respId === o.id ? "border-brand bg-brand/10 text-brand-ink" : "border-line text-fg-soft hover:text-fg"}`}>
+            className={`rounded-full border px-2.5 py-1 ${respId === o.id ? "border-brand bg-brand font-medium text-brand-fg" : "border-line bg-panel text-fg-soft hover:text-fg"}`}>
             {o.label}
           </Link>
         ))}

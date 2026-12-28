@@ -17,13 +17,14 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#eef0f1",
+  themeColor: "#1b2227",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="es" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="min-h-full font-sans">
+      <body className="relative min-h-full font-sans">
+        <div aria-hidden className="scene"><div className="scene-photo" /><div className="scene-mist" /><div className="scene-mist" /></div>
         <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>

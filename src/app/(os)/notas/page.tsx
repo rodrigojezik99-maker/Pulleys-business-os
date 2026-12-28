@@ -2,15 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireMember } from "@/lib/supabase/server";
 import { INBOX_VIEWS, listInbox, type InboxStatus } from "@/modules/inbox/queries";
-import { INBOX_TABS } from "@/modules/inbox/tabs";
-import { countPendingThreads } from "@/modules/instagram/messages";
+import { NOTAS_TABS } from "@/modules/inbox/tabs";
 import { CaptureForm, InboxActions } from "@/modules/inbox/forms";
 import { listTeam } from "@/modules/tareas/queries";
 import { SectionTabs } from "@/components/tabs";
 import { EmptyState } from "@/components/form";
 import { timeAgo } from "@/lib/dates";
 
-export const metadata: Metadata = { title: "Inbox" };
+export const metadata: Metadata = { title: "Notas" };
 
 const EMPTY: Record<InboxStatus, string> = {
   nueva: "Nada pendiente. Anotá arriba lo que se te ocurra.",
@@ -19,24 +18,24 @@ const EMPTY: Record<InboxStatus, string> = {
 };
 const CONVERTED = { task: { label: "Tarea", href: (id: string) => `/tareas/${id}` }, process: { label: "Proceso", href: (id: string) => `/equipo/procesos/${id}` } };
 
-export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
+export default async function NotasPage({ searchParams }: PageProps<"/notas">) {
   const { supabase } = await requireMember();
   const { ver } = await searchParams;
   const view: InboxStatus = INBOX_VIEWS.includes(ver as InboxStatus) ? (ver as InboxStatus) : "nueva";
-  const [items, team, chats] = await Promise.all([listInbox(supabase, view), listTeam(supabase), countPendingThreads(supabase)]);
+  const [items, team] = await Promise.all([listInbox(supabase, view), listTeam(supabase)]);
   const who = (id: string | null) => { const p = team.find((t) => t.id === id); return p ? p.short_name || p.full_name : "Alguien"; };
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <header>
-        <h1 className="text-2xl font-semibold">Inbox</h1>
+        <h1 className="text-2xl font-semibold">Notas</h1>
         <p className="text-sm text-fg-soft">Anotá ideas o lo que se les venga a la cabeza. Después, cada nota se pasa a tarea o proceso, o se archiva.</p>
       </header>
 
       <CaptureForm />
 
-      <SectionTabs active={view === "nueva" ? "/inbox" : `/inbox?ver=${view}`}
-        tabs={INBOX_TABS(chats)} />
+      <SectionTabs active={view === "nueva" ? "/notas" : `/notas?ver=${view}`}
+        tabs={NOTAS_TABS} />
 
       {items.length === 0 ? <EmptyState>{EMPTY[view]}</EmptyState> : (
         <ul className="divide-y divide-line rounded-xl border border-line bg-panel">

@@ -18,58 +18,204 @@
   --color-danger: var(--danger);
   --color-ok: var(--ok);
   --color-warn: var(--warn);
+  --color-deep: var(--deep);
 }
 
+/* Entero animable: lo usan los números que cuentan (.num). */
+@property --n { syntax: "<integer>"; inherits: false; initial-value: 0; }
+
 :root {
-  /* Tema "montañas": claro, sobre las sierras verdes con niebla.
-     Los paneles son de vidrio blanco y el acento es el verde lima del logo.
+  /* Paleta del logo: polea verde lima sobre gris pizarra. El contenido va en tarjetas blancas
+     y las montañas quedan arriba de cada pantalla.
      --brand rellena botones; --brand-ink es el mismo verde, más oscuro, para texto. */
   color-scheme: light;
-  --bg: rgb(255 255 255 / 0.7);
-  --panel: rgb(255 255 255 / 0.72);
+  --ground: #f2f4ec;
+  --bg: #ffffff;
+  --panel: #ffffff;
   --panel-solid: #ffffff;
-  --muted: rgb(20 30 25 / 0.06);
-  --line: rgb(20 30 25 / 0.12);
-  --fg: #141a16;
-  --fg-soft: #56615a;
-  --brand: #c0dc45;
-  --brand-fg: #11170a;
+  --muted: rgb(27 34 39 / 0.06);
+  --line: rgb(27 34 39 / 0.1);
+  --fg: #1b2227;
+  --fg-soft: #56605f;
+  --brand: #c5e03b;
+  --brand-fg: #1b2227;
   --brand-ink: #4f6608;
+  --deep: #1b2227;
   --danger: #c62828;
   --ok: #15803d;
   --warn: #a35a00;
+  /* Salida con un rebote corto, como un cable que se tensa. */
+  --spring: cubic-bezier(0.3, 1.45, 0.5, 1);
+  --glide: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 body {
   color: var(--fg);
-  background: #eef0f1;
+  background: var(--ground);
 }
 
-/* Fondo fijo a pantalla completa, siempre horizontal: cubre la pantalla sin
-   deformarse. Un velo blanco suave aclara las sierras de abajo para que el
-   texto que va directo sobre el fondo se siga leyendo. Se usa un pseudo-elemento fixed porque
-   iOS Safari no soporta background-attachment: fixed. */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(to bottom, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.6)),
-    url("/montanas.webp") center / cover no-repeat;
+/* ---------- Fondo: montañas con niebla que se mueve ----------
+   Ocupa la parte de arriba y se funde con el color de la app. Solo se animan transformaciones
+   y ningún panel desenfoca lo que tiene atrás, para que no se trabe en el celular. */
+.scene { position: absolute; inset: 0 0 auto; height: 34rem; overflow: hidden; z-index: -1; }
+.scene-photo {
+  position: absolute; inset: -4% -8%;
+  background: url("/montanas.webp") center 35% / cover no-repeat;
+  animation: drift 48s ease-in-out infinite alternate;
+}
+.scene-mist {
+  position: absolute; left: -60%; width: 120%; height: 38%; top: 42%;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.75), rgb(255 255 255 / 0));
+  animation: mist 38s linear infinite;
+}
+.scene-mist + .scene-mist { top: 22%; height: 26%; width: 80%; animation-duration: 61s; animation-delay: -30s; }
+.scene::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(to bottom, rgb(242 244 236 / 0.15), rgb(242 244 236 / 0.4) 45%, var(--ground));
+}
+@keyframes drift { from { transform: translate3d(-3%, 0, 0) scale(1.02); } to { transform: translate3d(3%, 2%, 0) scale(1.1); } }
+@keyframes mist { from { transform: translate3d(-40%, 0, 0); } to { transform: translate3d(130%, 0, 0); } }
+
+/* ---------- Entrada de pantalla: los bloques suben uno detrás del otro ---------- */
+.page > * > *, .rise { animation: rise 0.5s var(--glide) backwards; }
+.page > * > :nth-child(2) { animation-delay: 50ms; }
+.page > * > :nth-child(3) { animation-delay: 100ms; }
+.page > * > :nth-child(4) { animation-delay: 150ms; }
+.page > * > :nth-child(n + 5) { animation-delay: 200ms; }
+.page > [aria-busy] > * { animation: none; }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+
+/* Esqueleto de carga: un brillo que lo recorre. */
+.shimmer { position: relative; overflow: hidden; }
+.shimmer::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.8), transparent 70%);
+  animation: shimmer 1.3s linear infinite;
+}
+@keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+
+/* ---------- Respuesta al toque ---------- */
+button, summary, a { -webkit-tap-highlight-color: transparent; }
+button, a { transition: scale 0.25s var(--spring), color 0.15s, background-color 0.15s, border-color 0.15s, opacity 0.15s; }
+button:active:not(:disabled), a.rounded-xl:active, a.rounded-full:active, a.rounded-2xl:active, a.tap:active { scale: 0.96; }
+:focus-visible:not(input, select, textarea) { outline: 2px solid var(--brand-ink); outline-offset: 2px; }
+.bg-deep :focus-visible { outline-color: var(--brand); }
+
+.brand img { transition: rotate 0.9s var(--spring); }
+.brand:hover img { rotate: 180deg; }
+
+/* ---------- Resaltado que se desliza (menú y pestañas) ---------- */
+.slide-mark {
+  position: absolute; left: 0; top: 0; border-radius: 999px; opacity: 0;
+  transition: transform 0.45s var(--spring), width 0.45s var(--spring), height 0.45s var(--spring);
+}
+.slide > :not(.slide-mark) { position: relative; }
+.slide > div { position: static !important; }
+.slide [data-on] { position: relative; }
+.slide[data-ready] .slide-mark { opacity: 1; }
+.slide-mark, .slide:not([data-ready]) [data-on] { background: var(--panel-solid); }
+.menu .slide-mark, .menu:not([data-ready]) [data-on] { background: var(--brand); }
+.menu [data-on], .menu [data-on]:hover { color: var(--brand-fg); font-weight: 600; }
+.menu [data-on] .bg-brand { background: var(--deep); color: #fff; }
+.tabs { background: rgb(27 34 39 / 0.09); scrollbar-width: none; }
+.tabs [data-on] { color: var(--fg); }
+.tabs .slide-mark { box-shadow: 0 1px 3px rgb(27 34 39 / 0.2); }
+
+/* ---------- Datos que se dibujan ---------- */
+.num { counter-reset: n var(--n); --n: var(--to); animation: count 0.9s var(--glide) backwards; }
+.num::after { content: counter(n); }
+@keyframes count { from { --n: 0; } }
+.grow-x { transform-origin: left; animation: grow-x 0.8s 0.15s var(--glide) backwards; }
+@keyframes grow-x { from { transform: scaleX(0); } }
+.grow-y { transform-origin: bottom; animation: grow-y 0.7s calc(0.2s + var(--i, 0) * 60ms) var(--spring) backwards; }
+@keyframes grow-y { from { transform: scaleY(0); } }
+.draw { animation: draw 1s 0.15s var(--glide) backwards; }
+@keyframes draw { from { stroke-dashoffset: var(--len); } }
+.pop { animation: pop 0.4s 0.2s var(--spring) backwards; }
+@keyframes pop { from { scale: 0; } }
+.ring-bell { transform-origin: 50% 10%; animation: ring 0.9s 0.8s ease-in-out; }
+@keyframes ring { 20% { rotate: 16deg; } 40% { rotate: -13deg; } 60% { rotate: 8deg; } 80% { rotate: -4deg; } }
+
+/* Los desplegables se abren deslizando (donde el navegador lo permite). */
+:root { interpolate-size: allow-keywords; }
+details::details-content { height: 0; overflow: clip; transition: height 0.35s var(--glide), content-visibility 0.35s allow-discrete; }
+details[open]::details-content { height: auto; }
+
+/* ---------- Tilde de tarea ---------- */
+.check { position: relative; display: inline-grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; margin: -0.625rem; cursor: pointer; }
+.check input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.check svg {
+  pointer-events: none;
+  width: 1.5rem; height: 1.5rem; border-radius: 999px; border: 2px solid rgb(27 34 39 / 0.35);
+  fill: none; stroke: var(--brand-fg); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round;
+  transition: background-color 0.2s, border-color 0.2s, scale 0.35s var(--spring);
+}
+.check path { stroke-dasharray: 20; stroke-dashoffset: 20; transition: stroke-dashoffset 0.25s 0.08s ease-out; }
+.check input:checked + svg { background: var(--brand); border-color: var(--brand); scale: 1.12; }
+.check input:checked + svg path { stroke-dashoffset: 0; }
+.check input:focus-visible + svg { outline: 2px solid var(--brand-ink); outline-offset: 2px; }
+.bg-deep .check svg { border-color: rgb(255 255 255 / 0.5); }
+.bg-deep .check input:focus-visible + svg { outline-color: var(--brand); }
+@media (hover: hover) { .check:hover svg { border-color: var(--brand); scale: 1.08; } }
+.strike { background: linear-gradient(currentColor, currentColor) left 55% / 0 1.5px no-repeat; transition: background-size 0.35s 0.1s ease-out, opacity 0.35s; }
+.strike[data-done] { background-size: 100% 1.5px; opacity: 0.6; }
+
+/* Chispas al completar: cada una sale en su ángulo (--a) y distancia (--d). */
+.burst { position: absolute; left: 50%; top: 50%; pointer-events: none; }
+.burst i { position: absolute; width: 7px; height: 7px; margin: -3.5px; border-radius: 2px; background: var(--c, var(--brand)); animation: spark var(--t, 0.6s) ease-out both; }
+@keyframes spark {
+  from { transform: rotate(var(--a)) translateX(8px) scale(1); opacity: 1; }
+  70% { opacity: 1; }
+  to { transform: rotate(var(--a)) translateX(var(--d)) scale(0.2); opacity: 0; }
 }
 
-/* Efecto vidrio en paneles. */
-.bg-panel,
-[class*="bg-panel/"] {
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
-  backdrop-filter: blur(14px) saturate(1.2);
+/* ---------- La polea del inicio ----------
+   --lift son las unidades que subió la pesa; el cable, la rueda y la manija se mueven con ella. */
+.pulley [data-part] { transition: transform 0.9s var(--spring); }
+.pulley[data-drag] [data-part] { transition: none; }
+.pulley [data-part="stack"] { transform: translateY(calc(var(--lift) * -1px)); animation: from-rest 1.2s 0.3s var(--spring) backwards; }
+.pulley [data-part="handle"] { transform: translateY(calc(var(--lift) * 1px)); animation: from-rest 1.2s 0.3s var(--spring) backwards; }
+.pulley [data-part="wheel"] { transform: rotate(calc(var(--lift) * -1.02deg)); transform-origin: 80px 80px; animation: from-still 1.2s 0.3s var(--spring) backwards; }
+.pulley [data-part="wheel-2"] { transform: rotate(calc(var(--lift) * 3.6deg)); transform-origin: 206px 40px; animation: from-still 1.2s 0.3s var(--spring) backwards; }
+@keyframes from-rest { from { transform: translateY(0); } }
+@keyframes from-still { from { transform: rotate(0); } }
+.pulley .grab { cursor: grab; touch-action: none; }
+.pulley[data-drag] .grab { cursor: grabbing; }
+.pulley[data-full] [data-part="wheel"] { animation: spin 14s linear infinite; }
+@keyframes spin { to { transform: rotate(-360deg); } }
+
+/* ---------- Ventana de crear: sube desde abajo en el celular, aparece al centro en la compu ---------- */
+.sheet { margin: auto auto 0; border-radius: 1.5rem 1.5rem 0 0; max-width: 100%; transform: translateY(100%); transition: transform 0.4s var(--glide), opacity 0.25s, display 0.4s allow-discrete, overlay 0.4s allow-discrete; }
+.sheet[open] { transform: none; }
+.sheet::backdrop { background: rgb(27 34 39 / 0.55); opacity: 0; transition: opacity 0.3s, display 0.4s allow-discrete, overlay 0.4s allow-discrete; }
+.sheet[open]::backdrop { opacity: 1; }
+@starting-style { .sheet[open] { transform: translateY(100%); } .sheet[open]::backdrop { opacity: 0; } }
+@media (min-width: 48rem) {
+  .sheet { margin: 18vh auto auto; border-radius: 1.5rem; max-width: 32rem; opacity: 0; transform: translateY(24px) scale(0.96); }
+  .sheet[open] { opacity: 1; }
+  @starting-style { .sheet[open] { opacity: 0; transform: translateY(24px) scale(0.96); } }
 }
 
-/* Los campos de formulario usan bg-bg: casi opacos para leer bien. */
+/* ---------- Filas que salen de una lista (ViewTransition de React) ---------- */
+::view-transition { pointer-events: none; }
+::view-transition-old(.row-out) { animation: row-out 0.35s var(--glide) both; }
+::view-transition-group(.row-move) { animation-duration: 0.35s; animation-timing-function: var(--glide); }
+@keyframes row-out { to { opacity: 0; transform: translateX(40px); } }
+
 input, select, textarea { color-scheme: light; }
 
 /* En pantallas táctiles, iOS hace zoom al tocar un campo con letra menor a 16px. */
 @media (pointer: coarse) {
   input:not([type="checkbox"], [type="radio"]), select, textarea { font-size: 16px !important; }
 }
+
+/* Quien pidió menos movimiento en su dispositivo ve todo quieto. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {
+    animation-duration: 0s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; transition-delay: 0s !important;
+  }
+  .burst { display: none; }
+}
+
+/* Los bloques punteados (vacíos o por completar) llevan fondo para leerse sobre las montañas. */
+.border-dashed { background-color: rgb(255 255 255 / 0.7); }

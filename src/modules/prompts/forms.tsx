@@ -121,7 +121,7 @@ export function PromptCard({ prompt, meta }: { prompt: Prompt; meta: React.React
   );
 }
 
-const chip = (active: boolean) => `rounded-full border px-2.5 py-1 ${active ? "border-brand bg-brand/10 text-brand-ink" : "border-line text-fg-soft hover:text-fg"}`;
+const chip = (active: boolean) => `rounded-full border px-2.5 py-1 ${active ? "border-brand bg-brand font-medium text-brand-fg" : "border-line bg-panel text-fg-soft hover:text-fg"}`;
 
 /** Desplegable "Prompts" dentro de Equipo > Procesos: buscar, filtrar, copiar y cargar prompts. */
 export function PromptsPanel({ prompts, people, userId }: { prompts: Prompt[]; people: { id: string; name: string }[]; userId: string }) {

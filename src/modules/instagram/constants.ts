@@ -93,9 +93,11 @@ export function groupByDay(posts: IgPost[]) {
   return map;
 }
 
-export const IG_TABS = [
-  { href: "/instagram", label: "Contenido" },
-  { href: "/instagram/estadisticas", label: "Estadísticas" },
+/** Pestañas de Marketing. Los mensajes sin atender se muestran con un contador. */
+export const marketingTabs = (pendingChats: number) => [
+  { href: "/marketing", label: "Contenido" },
+  { href: "/marketing/mensajes", label: "Mensajes", badge: pendingChats },
+  { href: "/marketing/estadisticas", label: "Estadísticas" },
 ];
 
 export type FollowerDay = { day: string; followers_count: number };

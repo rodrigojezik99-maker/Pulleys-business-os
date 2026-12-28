@@ -70,7 +70,7 @@ export function InboxActions({ item }: { item: InboxItem }) {
           <button disabled={pending} onClick={() => run(() => archiveInboxItem(item.id, true))} className={iconBtn}><Archive className="size-3.5" />Archivar</button>
         </>}
         {item.status === "archivada" &&
-          <button disabled={pending} onClick={() => run(() => archiveInboxItem(item.id, false))} className={iconBtn}><ArchiveRestore className="size-3.5" />Volver al inbox</button>}
+          <button disabled={pending} onClick={() => run(() => archiveInboxItem(item.id, false))} className={iconBtn}><ArchiveRestore className="size-3.5" />Volver a pendientes</button>}
         {item.status !== "convertida" &&
           <button disabled={pending} aria-label="Eliminar" onClick={() => { if (confirm("¿Eliminar esta nota?")) run(() => trashInboxItem(item.id)); }}
             className={`${iconBtn} hover:text-danger`}><Trash2 className="size-3.5" /></button>}

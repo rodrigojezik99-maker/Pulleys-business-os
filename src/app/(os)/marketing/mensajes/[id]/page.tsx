@@ -11,7 +11,7 @@ import { kindLabel } from "@/modules/instagram/webhook";
 
 export const metadata: Metadata = { title: "Conversación de Instagram" };
 
-export default async function ConversationPage({ params }: PageProps<"/inbox/instagram/[id]">) {
+export default async function ConversationPage({ params }: PageProps<"/marketing/mensajes/[id]">) {
   const { supabase } = await requireMember();
   const { id } = await params;
   const data = z.uuid().safeParse(id).success ? await getThread(supabase, id) : null;
@@ -20,7 +20,7 @@ export default async function ConversationPage({ params }: PageProps<"/inbox/ins
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <Link href="/inbox/instagram" className="text-sm text-brand-ink hover:underline">← Mensajes de Instagram</Link>
+      <Link href="/marketing/mensajes" className="text-sm text-brand-ink hover:underline">← Mensajes de Instagram</Link>
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-xl font-semibold">{threadName(thread)}</h1>

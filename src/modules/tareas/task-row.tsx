@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
-import { useOptimistic, useState, useTransition } from "react";
+import { useOptimistic, useState, useTransition, ViewTransition } from "react";
 import { Trash2 } from "lucide-react";
 import { trashTask, updateTask } from "./actions";
+import { Check } from "./check";
 import {
   TASK_PRIORITY_LABEL, TASK_STATUSES, TASK_STATUS_LABEL, type Profile, type Task, type TaskStatus,
 } from "@/lib/types";
@@ -27,21 +28,20 @@ export function TaskRow({ task: saved, team, overdue }: { task: Task; team: Prof
   }, "No se pudo guardar el cambio.");
 
   return (
+    <ViewTransition default="none" exit="row-out" update="row-move">
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 text-sm">
       {/* En el celular el título ocupa todo el primer renglón. */}
       <div className="flex w-full items-center gap-3 md:w-auto md:flex-1">
-        <input type="checkbox" checked={done} aria-label="Marcar como hecha"
-          onChange={() => save({ status: done ? "pendiente" : "hecha" })}
-          className="size-5 shrink-0 accent-[var(--brand)] md:size-4" />
-        <Link href={`/tareas/${task.id}`} className={`min-w-0 flex-1 hover:text-brand-ink ${done ? "text-fg-soft line-through" : ""}`}>{task.title}</Link>
+        <Check checked={done} label={`Marcar como hecha: ${task.title}`} onChange={() => save({ status: done ? "pendiente" : "hecha" })} />
+        <Link href={`/tareas/${task.id}`} className="min-w-0 flex-1 hover:text-brand-ink"><span className="strike" data-done={done || undefined}>{task.title}</span></Link>
       </div>
-      <div className="-mt-1 flex w-full items-center gap-3 pl-8 md:mt-0 md:w-auto md:pl-0">
+      <div className="-mt-1 flex w-full items-center gap-3 pl-9 md:mt-0 md:w-auto md:pl-0">
         <span className={`text-xs ${PRIORITY_STYLE[task.priority]}`}>{TASK_PRIORITY_LABEL[task.priority]}</span>
         {task.due_date && (
           <span className={`text-xs ${overdue ? "font-medium text-danger" : "text-fg-soft"}`}>{formatDate(task.due_date)}</span>
         )}
       </div>
-      <div className="flex w-full items-center gap-2 pl-8 md:w-auto md:gap-3 md:pl-0">
+      <div className="flex w-full items-center gap-2 pl-9 md:w-auto md:gap-3 md:pl-0">
         <select value={task.assignee_id ?? ""} aria-label="Responsable"
           onChange={(e) => save({ assignee_id: e.target.value || null })}
           className="min-w-0 flex-1 rounded-md border border-line bg-bg px-2 py-1 text-xs md:flex-none">
@@ -61,5 +61,6 @@ export function TaskRow({ task: saved, team, overdue }: { task: Task; team: Prof
       </div>
       {error && <p role="alert" className="w-full text-xs text-danger">{error}</p>}
     </li>
+    </ViewTransition>
   );
 }

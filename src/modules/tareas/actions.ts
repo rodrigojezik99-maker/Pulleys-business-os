@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireMember } from "@/lib/supabase/server";
+import { todayISO } from "@/lib/dates";
 import { TASK_PRIORITIES, TASK_STATUSES } from "@/lib/types";
 
 const emptyToNull = (v: unknown) => (v === "" ? null : v);
@@ -89,4 +90,15 @@ export async function trashComment(id: string, taskId: string) {
   const { error } = await supabase.from("comments").update({ deleted_at: new Date().toISOString() }).eq("id", z.uuid().parse(id));
   if (error) throw new Error("No se pudo borrar el comentario.");
   revalidatePath(`/tareas/${z.uuid().parse(taskId)}`);
+}
+
+/** Alta rápida desde el botón Crear: queda para hoy y a nombre de quien la escribe. */
+export async function quickAddTask(title: string): Promise<{ error?: string }> {
+  const { supabase, userId } = await requireMember();
+  const parsed = CreateTask.shape.title.safeParse(title);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message };
+  const { error } = await supabase.from("tasks").insert({ title: parsed.data, assignee_id: userId, due_date: todayISO() });
+  if (error) return { error: "No se pudo crear la tarea." };
+  revalidatePath("/", "layout");
+  return {};
 }
