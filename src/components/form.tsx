@@ -1,6 +1,6 @@
 /** Estilos y piezas de formulario compartidos por todos los módulos. */
 export const field = "w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm outline-none focus:border-brand";
-export const primaryButton = "rounded-lg bg-brand px-4 py-2 text-sm font-medium text-brand-fg disabled:opacity-60";
+export const primaryButton = "rounded-full bg-brand px-5 py-2 text-sm font-semibold text-brand-fg disabled:opacity-60";
 
 export function Field({ label, children, className = "" }: { label: string; children: React.ReactNode; className?: string }) {
   return (

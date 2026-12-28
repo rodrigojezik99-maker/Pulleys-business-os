@@ -1,27 +1,36 @@
 import {
-  Bot, Briefcase, Fingerprint, Scale, CheckSquare, DollarSign, Camera, LayoutDashboard, Mail,
-  Inbox, Megaphone, Target, Settings, Users, type LucideIcon,
+  Briefcase, CheckSquare, DollarSign, Fingerprint, LayoutDashboard, Megaphone, Scale, Settings, Target, Users, type LucideIcon,
 } from "lucide-react";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon };
 
-export const NAV: NavItem[] = [
-  { href: "/", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/inbox", label: "Inbox", icon: Inbox },
-  { href: "/identidad", label: "Identidad", icon: Fingerprint },
-  { href: "/objetivos", label: "Objetivos", icon: Target },
-  { href: "/decisiones", label: "Decisiones", icon: Scale },
-  { href: "/tareas", label: "Tareas", icon: CheckSquare },
-  { href: "/equipo", label: "Equipo", icon: Users },
-  { href: "/crm", label: "CRM", icon: Briefcase },
-  { href: "/instagram", label: "Instagram", icon: Camera },
-  { href: "/finanzas", label: "Finanzas", icon: DollarSign },
-  { href: "/config", label: "Configuración", icon: Settings },
+const HOME: NavItem = { href: "/", label: "Inicio", icon: LayoutDashboard };
+const TAREAS: NavItem = { href: "/tareas", label: "Tareas", icon: CheckSquare };
+const CRM: NavItem = { href: "/crm", label: "CRM", icon: Briefcase };
+const MARKETING: NavItem = { href: "/marketing", label: "Marketing", icon: Megaphone };
+
+/** Menú completo, por grupos: lo de todos los días arriba. */
+export const NAV_GROUPS: { title?: string; items: NavItem[] }[] = [
+  { items: [HOME, TAREAS, CRM, MARKETING, { href: "/finanzas", label: "Finanzas", icon: DollarSign }] },
+  {
+    title: "Rumbo",
+    items: [
+      { href: "/objetivos", label: "Objetivos", icon: Target },
+      { href: "/decisiones", label: "Decisiones", icon: Scale },
+      { href: "/identidad", label: "Identidad", icon: Fingerprint },
+    ],
+  },
+  {
+    title: "Empresa",
+    items: [
+      { href: "/equipo", label: "Equipo", icon: Users },
+      { href: "/config", label: "Configuración", icon: Settings },
+    ],
+  },
 ];
 
-/** Módulos que todavía no se construyeron: van aparte, al final del menú. */
-export const NAV_SOON: NavItem[] = [
-  { href: "/marketing", label: "Marketing", icon: Megaphone },
-  { href: "/email", label: "Email", icon: Mail },
-  { href: "/ia", label: "Inteligencia Artificial", icon: Bot },
-];
+/** Barra de abajo en el celular: dos a cada lado del botón de crear. */
+export const NAV_BAR: [NavItem, NavItem, NavItem, NavItem] = [HOME, TAREAS, CRM, MARKETING];
+
+export const isActive = (pathname: string | null, href: string) =>
+  !!pathname && (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));

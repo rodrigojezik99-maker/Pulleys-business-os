@@ -9,6 +9,14 @@ const nextConfig: NextConfig = {
     // así que solo puede quedar viejo (hasta 30 s) lo que cambió otra persona.
     staleTimes: { dynamic: 30 },
   },
+  async redirects() {
+    // Instagram pasó a Marketing e Inbox a Notas: los enlaces viejos (favoritos, avisos ya enviados) siguen andando.
+    return [
+      { source: "/inbox/instagram/:path*", destination: "/marketing/mensajes/:path*", permanent: false },
+      { source: "/inbox", destination: "/notas", permanent: false },
+      { source: "/instagram/:path*", destination: "/marketing/:path*", permanent: false },
+    ];
+  },
   async headers() {
     return [
       {

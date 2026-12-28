@@ -37,3 +37,14 @@ export function timeAgo(ts: string, now = Date.now()) {
 export function daysAgoTimestamp(days: number) {
   return new Date(Date.now() - days * 864e5).toISOString();
 }
+
+export const nowISO = () => new Date().toISOString();
+
+/** Día (YYYY-MM-DD) en Buenos Aires de un instante. */
+export const dayInTZ = (ts: string) => todayISO(new Date(ts));
+
+/** Saludo según la hora de Buenos Aires. */
+export function greetingNow(now = new Date()) {
+  const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: TZ }).format(now));
+  return h >= 5 && h < 13 ? "Buen día" : h >= 13 && h < 20 ? "Buenas tardes" : "Buenas noches";
+}

@@ -14,10 +14,3 @@ export async function listInbox(supabase: Db, status: InboxStatus) {
   if (error) throw error;
   return (data ?? []) as InboxItem[];
 }
-
-/** Notas sin procesar (para el menú y el dashboard). */
-export async function countInbox(supabase: Db) {
-  const { count } = await supabase.from("inbox_items").select("id", { count: "exact", head: true })
-    .eq("status", "nueva").is("deleted_at", null);
-  return count ?? 0;
-}

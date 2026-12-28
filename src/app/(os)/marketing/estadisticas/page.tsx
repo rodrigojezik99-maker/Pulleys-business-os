@@ -3,12 +3,13 @@ import { ExternalLink, PlugZap } from "lucide-react";
 import { requireMember } from "@/lib/supabase/server";
 import { SectionTabs } from "@/components/tabs";
 import { formatDate, formatDateTime, todayISO } from "@/lib/dates";
-import { followerDelta, IG_TABS } from "@/modules/instagram/constants";
+import { followerDelta, marketingTabs } from "@/modules/instagram/constants";
+import { countPendingThreads } from "@/modules/instagram/messages";
 import { loadStats } from "@/modules/instagram/stats";
 import { FollowersChart } from "@/modules/instagram/followers-chart";
 import { DisconnectButton } from "@/modules/instagram/forms";
 
-export const metadata: Metadata = { title: "Instagram · Estadísticas" };
+export const metadata: Metadata = { title: "Marketing · Estadísticas" };
 
 const nf = new Intl.NumberFormat("es-AR");
 const n = (v: number | undefined) => (v === undefined ? "–" : nf.format(v));
@@ -24,19 +25,19 @@ const TYPE: Record<string, string> = { IMAGE: "Post", CAROUSEL_ALBUM: "Carrusel"
 
 const connectBtn = "inline-flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-brand-fg";
 
-export default async function EstadisticasPage({ searchParams }: PageProps<"/instagram/estadisticas">) {
+export default async function EstadisticasPage({ searchParams }: PageProps<"/marketing/estadisticas">) {
   const { supabase } = await requireMember();
   const sp = await searchParams;
-  const stats = await loadStats(supabase);
+  const [stats, chats] = await Promise.all([loadStats(supabase), countPendingThreads(supabase)]);
   const flash = typeof sp.error === "string" ? ERRORS[sp.error] ?? "No se pudo conectar." : null;
 
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-2xl font-semibold">Instagram</h1>
-        <p className="text-sm text-fg-soft">Cómo le va a la cuenta de Pulleys: seguidores y rendimiento de cada publicación.</p>
+        <h1 className="text-2xl font-semibold">Marketing</h1>
+        <p className="text-sm text-fg-soft">Cómo le va al Instagram de Pulleys: seguidores y rendimiento de cada publicación.</p>
       </header>
-      <SectionTabs tabs={IG_TABS} active="/instagram/estadisticas" />
+      <SectionTabs tabs={marketingTabs(chats)} active="/marketing/estadisticas" />
 
       {flash && <p className="rounded-xl border border-danger/40 bg-danger/10 p-3 text-sm text-danger">{flash}</p>}
       {sp.conectado && stats.state === "ok" && <p className="rounded-xl border border-ok/40 bg-ok/10 p-3 text-sm text-ok">Cuenta conectada.</p>}

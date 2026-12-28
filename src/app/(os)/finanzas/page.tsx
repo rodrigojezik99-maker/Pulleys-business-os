@@ -79,7 +79,7 @@ export default async function FinanzasPage({ searchParams }: PageProps<"/finanza
               necesitamos <b>{be.necesarios} gimnasios</b>. Hoy tenemos <b>{m.gimnasios}</b>
               {be.faltan ? <>: faltan <b className="text-warn">{be.faltan}</b>.</> : <> <span className="text-ok">ya estamos por encima del equilibrio.</span></>}
             </p>
-            <div className="h-2.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-brand" style={{ width: `${progress * 100}%` }} /></div>
+            <div className="h-2.5 overflow-hidden rounded-full bg-muted"><div className="grow-x h-full rounded-full bg-brand" style={{ width: `${progress * 100}%` }} /></div>
             {be.ventasEquilibrio != null && <p className="text-xs text-fg-soft">Equivale a facturar unos {formatARS(be.ventasEquilibrio)} por mes.</p>}
           </>
         ) : (

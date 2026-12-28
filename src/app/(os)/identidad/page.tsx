@@ -29,7 +29,7 @@ export default async function IdentidadPage() {
         <p className="text-sm text-fg-soft">Quiénes somos, a quién le vendemos y hacia dónde vamos.</p>
       </header>
 
-      <section className="rounded-2xl border border-brand/40 bg-gradient-to-br from-brand/10 to-transparent p-5">
+      <section className="rounded-2xl border border-brand/40 bg-panel p-5">
         <VisionEditor vision={vision}>
           <p className="flex items-center gap-2 text-sm font-semibold"><Compass className="size-4 text-brand-ink" />Visión <span className="font-normal text-fg-soft">· nuestro norte</span></p>
           {vision

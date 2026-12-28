@@ -8,7 +8,7 @@ import { redirectUriFor, STATE_COOKIE } from "@/modules/instagram/oauth";
 export async function GET(request: NextRequest) {
   const { supabase } = await requireMember();
   const back = (q: string) => {
-    const res = NextResponse.redirect(new URL(`/instagram/estadisticas?${q}`, request.url));
+    const res = NextResponse.redirect(new URL(`/marketing/estadisticas?${q}`, request.url));
     res.cookies.delete({ name: STATE_COOKIE, path: "/api/instagram" });
     return res;
   };

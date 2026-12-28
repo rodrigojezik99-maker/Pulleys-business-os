@@ -2,12 +2,12 @@
 export function PageSkeleton({ title }: { title?: string }) {
   return (
     <div className="space-y-6" aria-busy="true" aria-label="Cargando">
-      {title ? <h1 className="text-2xl font-semibold">{title}</h1> : <div className="h-8 w-48 animate-pulse rounded-lg bg-muted" />}
-      <div className="h-9 w-full max-w-xl animate-pulse rounded-lg bg-muted" />
+      {title ? <h1 className="text-2xl font-semibold">{title}</h1> : <div className="shimmer h-8 w-48 rounded-lg bg-muted" />}
+      <div className="shimmer h-9 w-full max-w-xl rounded-full bg-muted" />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => <div key={i} className="h-24 animate-pulse rounded-xl bg-panel" />)}
+        {[0, 1, 2, 3].map((i) => <div key={i} className="shimmer h-24 rounded-xl bg-panel" />)}
       </div>
-      <div className="h-64 animate-pulse rounded-xl bg-panel" />
+      <div className="shimmer h-64 rounded-xl bg-panel" />
     </div>
   );
 }

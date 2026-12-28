@@ -84,8 +84,9 @@ export default async function PipelinePage({ searchParams }: PageProps<"/crm">) 
             const rows = deals.filter((d) => groupOf(d.stage).key === g.key);
             const tone = g.key === "cliente" ? "text-ok" : g.key === "perdido" ? "text-danger" : g.key === "espera" ? "text-warn" : "";
             return (
-              <details key={g.key} className="group rounded-xl border border-line bg-panel">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
+              <details key={g.key} open={params.etapa === g.key || undefined} className="group overflow-clip rounded-xl border border-line bg-panel">
+                <summary className="relative flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3.5 hover:bg-muted">
+                  {rows.length > 0 && <span aria-hidden className="grow-x absolute bottom-0 left-0 h-1 rounded-r-full bg-brand" style={{ width: `${(rows.length / deals.length) * 100}%` }} />}
                   <span className={`font-semibold ${tone}`}>{g.label}</span>
                   <span className="flex items-center gap-2 text-sm text-fg-soft">
                     {rows.length}
