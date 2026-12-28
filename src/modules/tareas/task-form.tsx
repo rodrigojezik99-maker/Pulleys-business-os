@@ -1,30 +1,66 @@
 "use client";
-import { useActionState, useEffect, useRef } from "react";
-import { createTask, type FormState } from "./actions";
-import { TASK_PRIORITIES, TASK_PRIORITY_LABEL, type Profile } from "@/lib/types";
+import { useRef, useState, useTransition } from "react";
+import { CalendarDays, Flame, Plus } from "lucide-react";
+import { toast, toastError } from "@/components/toast";
+import { Avatar, darkChip, darkField } from "@/components/ui";
+import { addDaysISO, dayLabel } from "@/lib/dates";
+import type { Profile } from "@/lib/types";
+import { createTask } from "./actions";
 
-const input = "min-w-0 rounded-lg border border-line bg-bg px-3 py-2 text-sm outline-none focus:border-brand";
+/** Alta de tareas: se escribe qué, se toca cuándo y quién, y queda lista para cargar otra. */
+export function TaskForm({ team, defaultAssignee, today }: { team: Profile[]; defaultAssignee: string; today: string }) {
+  const [pending, start] = useTransition();
+  const input = useRef<HTMLInputElement>(null);
+  const [due, setDue] = useState<string>(today);
+  const [who, setWho] = useState(defaultAssignee);
+  const [urgent, setUrgent] = useState(false);
+  const days = [{ v: today, l: "Hoy" }, { v: addDaysISO(today, 1), l: "Mañana" }, { v: addDaysISO(today, 7), l: "En una semana" }, { v: "", l: "Sin fecha" }];
+  const custom = !days.some((d) => d.v === due);
 
-export function TaskForm({ team, defaultAssignee }: { team: Profile[]; defaultAssignee: string }) {
-  const [state, action, pending] = useActionState<FormState, FormData>(createTask, {});
-  const ref = useRef<HTMLFormElement>(null);
-  useEffect(() => { if (state.ok) ref.current?.reset(); }, [state]);
+  function save() {
+    const title = input.current!.value.trim();
+    if (!title) return;
+    const f = new FormData();
+    f.set("title", title); f.set("due_date", due); f.set("assignee_id", who); f.set("priority", urgent ? "urgente" : "media");
+    start(async () => {
+      const r = await createTask({}, f).catch(() => ({ error: "No se pudo crear. Revisá la conexión." }));
+      if (r.error) return toastError(r.error);
+      input.current!.value = "";
+      setUrgent(false);
+      const person = team.find((p) => p.id === who);
+      toast(`Tarea creada${person ? ` para ${person.id === defaultAssignee ? "vos" : person.short_name || person.full_name}` : ""}`);
+      input.current!.focus();
+    });
+  }
 
   return (
-    <form ref={ref} action={action} className="grid grid-cols-2 gap-2 rounded-xl border border-line bg-panel p-3 md:p-4 md:grid-cols-[1fr_auto_auto_auto_auto]">
-      <input name="title" placeholder="Nueva tarea…" required maxLength={200} className={`${input} col-span-2 md:col-span-1`} />
-      <select name="assignee_id" defaultValue={defaultAssignee} className={input} aria-label="Responsable">
-        <option value="">Sin responsable</option>
-        {team.map((p) => <option key={p.id} value={p.id}>{p.short_name || p.full_name}</option>)}
-      </select>
-      <select name="priority" defaultValue="media" className={input} aria-label="Prioridad">
-        {TASK_PRIORITIES.map((p) => <option key={p} value={p}>{TASK_PRIORITY_LABEL[p]}</option>)}
-      </select>
-      <input name="due_date" type="date" className={input} aria-label="Vence" />
-      <button disabled={pending} className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-brand-fg disabled:opacity-60">
-        {pending ? "Creando…" : "Crear"}
-      </button>
-      {state.error && <p className="text-sm col-span-2 text-danger md:col-span-5">{state.error}</p>}
+    <form className="mt-5 space-y-3" onSubmit={(e) => { e.preventDefault(); save(); }}>
+      <div className="flex gap-2">
+        <input ref={input} aria-label="Nueva tarea" placeholder="¿Qué hay que hacer?" required maxLength={200} autoComplete="off" enterKeyHint="done" className={darkField} />
+        <button disabled={pending} aria-label="Crear tarea" className="group grid size-[3.125rem] shrink-0 place-items-center rounded-full bg-brand text-brand-fg disabled:opacity-60">
+          <Plus className={`size-6 transition-transform duration-300 ${pending ? "animate-spin" : "group-hover:rotate-90"}`} />
+        </button>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {days.map((d) => <button key={d.l} type="button" data-on={due === d.v || undefined} aria-pressed={due === d.v} onClick={() => setDue(d.v)} className={darkChip}>{d.l}</button>)}
+        <label className={`${darkChip} relative cursor-pointer`} data-on={custom || undefined}>
+          <CalendarDays className="size-4" />{custom ? dayLabel(due, today) : "Otro día"}
+          <input type="date" aria-label="Elegir otro día" value={due} onChange={(e) => setDue(e.target.value)} onClick={(e) => e.currentTarget.showPicker?.()}
+            className="absolute inset-0 cursor-pointer opacity-0" />
+        </label>
+        <button type="button" data-on={urgent || undefined} aria-pressed={urgent} onClick={() => setUrgent(!urgent)} className={darkChip}><Flame className="size-4" />Urgente</button>
+        <span className="flex items-center gap-1.5 md:ml-auto" role="group" aria-label="Responsable">
+          {team.map((p) => {
+            const name = p.short_name || p.full_name;
+            return (
+              <button key={p.id} type="button" aria-pressed={who === p.id} aria-label={`Para ${name}`} title={name} onClick={() => setWho(who === p.id ? "" : p.id)}
+                className={`flex items-center gap-2 rounded-full p-1 text-sm font-medium ${who === p.id ? "bg-brand pr-3.5 text-brand-fg" : "bg-white/10 text-white/80 hover:bg-white/20"}`}>
+                <Avatar name={name} className="size-7 text-xs" />{who === p.id && name}
+              </button>
+            );
+          })}
+        </span>
+      </div>
     </form>
   );
 }

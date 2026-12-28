@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CircleDashed, Hourglass } from "lucide-react";
 import { requireMember } from "@/lib/supabase/server";
 import { countDecisions, listDecisions } from "@/modules/decisiones/queries";
-import { DECISION_STATUS_HINT, type Decision, type DecisionStatus } from "@/modules/decisiones/constants";
-import { DecisionItem, NewDecisionButton } from "@/modules/decisiones/forms";
+import { type Decision, type DecisionStatus } from "@/modules/decisiones/constants";
+import { DecisionDeck, DecisionMenu, NewDecisionButton } from "@/modules/decisiones/forms";
 import { listTeam } from "@/modules/tareas/queries";
 import { SectionTabs } from "@/components/tabs";
+import { PageHead, SectionTitle, chip } from "@/components/ui";
 import { EmptyState } from "@/components/form";
-import { formatDate, timeAgo, todayISO } from "@/lib/dates";
+import { dayLabel, timeAgo, todayISO } from "@/lib/dates";
 
 export const metadata: Metadata = { title: "Decisiones" };
 
@@ -32,77 +32,58 @@ export default async function DecisionesPage({ searchParams }: PageProps<"/decis
     return s ? `/decisiones?${s}` : "/decisiones";
   };
 
-  const row = (d: Decision) => {
-    const closed = d.status === "decidida" || d.status === "descartada";
-    const late = !closed && d.due_date && d.due_date < today;
-    return (
-      <li key={d.id}>
-        <DecisionItem decision={d} team={team} userId={userId}>
-          <p className="font-medium leading-snug">{d.title}</p>
-          {d.details && <p className="mt-0.5 line-clamp-3 whitespace-pre-wrap text-sm text-fg-soft">{d.details}</p>}
-          {closed && d.resolution && <p className="mt-1 whitespace-pre-wrap text-sm"><span className="text-brand-ink">→</span> {d.resolution}</p>}
-          <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-fg-soft">
-            <span className={d.owner_id ? "text-fg" : ""}>{name(d.owner_id) ?? "Sin responsable"}</span>
-            {d.due_date && !closed && <span className={late ? "text-danger" : ""}>{late ? "venció el" : "decidir antes del"} {formatDate(d.due_date)}</span>}
-            {closed && d.decided_at ? <span>{d.status === "decidida" ? "Decidida" : "Descartada"} {timeAgo(d.decided_at)}</span>
-              : <span>Anotada {timeAgo(d.created_at)}{name(d.created_by) ? ` por ${name(d.created_by)}` : ""}</span>}
-          </p>
-        </DecisionItem>
-      </li>
-    );
-  };
-
-  const section = (status: "abierta" | "pendiente", Icon: typeof Hourglass, title: string) => {
-    const list = items.filter((d) => d.status === status);
-    return (
-      <section className="space-y-2">
-        <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <Icon className="size-4 text-brand-ink" />{title} <span className="font-normal text-fg-soft">· {list.length}</span>
-          <span className="hidden text-xs font-normal text-fg-soft sm:inline">{DECISION_STATUS_HINT[status]}</span>
-        </h2>
-        {list.length === 0
-          ? <p className="rounded-xl border border-dashed border-line p-4 text-center text-sm text-fg-soft">Nada {status === "abierta" ? "abierto" : "pendiente"}.</p>
-          : <ul className="divide-y divide-line rounded-xl border border-line bg-panel">{list.map(row)}</ul>}
-      </section>
-    );
-  };
+  const closedCard = (d: Decision) => (
+    <li key={d.id} className="flex flex-col gap-3 rounded-3xl border border-line bg-panel p-5">
+      <div className="flex-1">
+        <h2 className="text-fg-soft">{d.title}</h2>
+        <p className="mt-1.5 whitespace-pre-wrap text-lg font-semibold leading-snug">{d.resolution || (d.status === "decidida" ? "Decidida" : "Descartada")}</p>
+        <p className="mt-2 text-sm text-fg-soft">{[name(d.owner_id), d.decided_at && timeAgo(d.decided_at)].filter(Boolean).join(" · ")}</p>
+      </div>
+      <DecisionMenu decision={d} team={team} userId={userId} />
+    </li>
+  );
+  const open = items.filter((d) => d.status === "abierta").sort((a, b) => (a.due_date ?? "9").localeCompare(b.due_date ?? "9"));
+  const waiting = items.filter((d) => d.status === "pendiente");
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Decisiones</h1>
-          <p className="text-sm text-fg-soft">Cuando surja una idea o un tema para definir, anotalo acá con un responsable.</p>
-        </div>
-        <NewDecisionButton team={team} userId={userId} />
-      </header>
+    <div className="space-y-5">
+      <PageHead title="Decisiones" action={<NewDecisionButton team={team} userId={userId} />}
+        tabs={<SectionTabs active={href(view)} tabs={[
+          { href: href("abiertas"), label: "Por decidir", badge: counts.abierta },
+          { href: href("decididas"), label: "Decididas" },
+          { href: href("descartadas"), label: "Descartadas" },
+        ]} />} />
 
-      <SectionTabs active={href(view)} tabs={[
-        { href: href("abiertas"), label: `Abiertas y pendientes (${counts.abierta + counts.pendiente})` },
-        { href: href("decididas"), label: `Decididas (${counts.decidida})` },
-        { href: href("descartadas"), label: `Descartadas (${counts.descartada})` },
-      ]} />
-
-      <div className="flex flex-wrap items-center gap-1.5 text-xs">
-        <span className="text-fg-soft">Responsable:</span>
-        {[{ id: undefined, label: "Todos" }, ...team.map((t) => ({ id: t.id, label: t.id === userId ? "Yo" : t.short_name || t.full_name })), { id: "nadie", label: "Sin responsable" }].map((o) => (
-          <Link key={o.id ?? "todos"} href={href(view, o.id)}
-            className={`rounded-full border px-2.5 py-1 ${respId === o.id ? "border-brand bg-brand font-medium text-brand-fg" : "border-line bg-panel text-fg-soft hover:text-fg"}`}>
-            {o.label}
-          </Link>
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="De quién">
+        {[{ id: undefined, label: "Todas" }, ...team.map((t) => ({ id: t.id, label: t.id === userId ? "Mías" : t.short_name || t.full_name })), { id: "nadie", label: "Sin responsable" }].map((o) => (
+          <Link key={o.id ?? "todos"} href={href(view, o.id)} data-on={respId === o.id || undefined} aria-current={respId === o.id ? "true" : undefined} className={`${chip} tap !bg-panel data-on:!bg-deep`}>{o.label}</Link>
         ))}
       </div>
 
       {view === "abiertas" ? (
         <>
-          {section("abierta", CircleDashed, "Abiertas")}
-          {section("pendiente", Hourglass, "Pendientes")}
+          <DecisionDeck decisions={open} team={team} userId={userId} today={today} />
+          {waiting.length > 0 && (
+            <section>
+              <SectionTitle note="Falta un dato, una persona o un momento.">En espera</SectionTitle>
+              <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {waiting.map((d) => (
+                  <li key={d.id} className="flex flex-col gap-3 rounded-3xl border border-line bg-panel p-5">
+                    <div className="flex-1">
+                      <h3 className="text-lg font-semibold leading-snug">{d.title}</h3>
+                      {d.details && <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-fg-soft">{d.details}</p>}
+                      <p className={`mt-2 text-sm ${d.due_date && d.due_date < today ? "text-danger" : "text-fg-soft"}`}>{[name(d.owner_id) ?? "Sin responsable", d.due_date && dayLabel(d.due_date, today)].filter(Boolean).join(" · ")}</p>
+                    </div>
+                    <DecisionMenu decision={d} team={team} userId={userId} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </>
       ) : items.length === 0 ? (
         <EmptyState>{view === "decididas" ? "Todavía no se tomó ninguna decisión." : "No hay decisiones descartadas."}</EmptyState>
-      ) : (
-        <ul className="divide-y divide-line rounded-xl border border-line bg-panel">{items.map(row)}</ul>
-      )}
+      ) : <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{items.map(closedCard)}</ul>}
     </div>
   );
 }

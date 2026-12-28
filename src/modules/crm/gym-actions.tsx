@@ -1,5 +1,9 @@
 "use client";
 import { useState } from "react";
+import { Handshake, History, MessageSquarePlus, Pencil, SlidersHorizontal, StickyNote, UserPlus, type LucideIcon } from "lucide-react";
+import { primaryButton } from "@/components/form";
+import { Modal } from "@/components/modal";
+import { pill } from "@/components/ui";
 import { ActivityForm, ContactForm, DealDetailsForm, GymNotesForm, NewDealButton, PastStageForm } from "./detail-forms";
 import { GymForm } from "./gym-form";
 import { CustomizationForm } from "./customizations";
@@ -9,21 +13,21 @@ import type { Profile } from "@/lib/types";
 type Key = "interaccion" | "etapa" | "contacto" | "personalizacion" | "oportunidad" | "notas" | "datos";
 
 /**
- * Botones de acción de la ficha. Cada formulario aparece solo al tocar su botón,
+ * Botones de acción de la ficha. Cada formulario se abre en una ventana al tocar su botón,
  * así la ficha queda limpia (pedido de Ro).
  */
 export function GymActions({ gym, deal, deals, team, plans, sources, tags, userId }: {
   gym: Gym; deal?: Deal; deals: Deal[]; team: Profile[]; plans: Plan[]; sources: Lookup[]; tags: string[]; userId: string;
 }) {
   const [open, setOpen] = useState<Key | null>(null);
-  const actions: { key: Key; label: string; show: boolean }[] = [
-    { key: "interaccion", label: "+ Registrar interacción", show: true },
-    { key: "etapa", label: "+ Etapa anterior", show: !!deal },
-    { key: "contacto", label: "+ Contacto", show: true },
-    { key: "personalizacion", label: "+ Personalización", show: true },
-    { key: "oportunidad", label: "Editar oportunidad", show: !!deal },
-    { key: "notas", label: "Editar necesidad y notas", show: true },
-    { key: "datos", label: "Editar datos del gimnasio", show: true },
+  const actions: { key: Key; label: string; icon: LucideIcon; show: boolean }[] = [
+    { key: "interaccion", label: "Anotar contacto", icon: MessageSquarePlus, show: true },
+    { key: "contacto", label: "Agregar persona", icon: UserPlus, show: true },
+    { key: "personalizacion", label: "Personalización", icon: SlidersHorizontal, show: true },
+    { key: "oportunidad", label: "Editar venta", icon: Handshake, show: !!deal },
+    { key: "notas", label: "Necesidad y notas", icon: StickyNote, show: true },
+    { key: "datos", label: "Datos del gimnasio", icon: Pencil, show: true },
+    { key: "etapa", label: "Etapa anterior", icon: History, show: !!deal },
   ];
   const title: Record<Key, string> = {
     interaccion: "Registrar una llamada, reunión o mensaje",
@@ -36,21 +40,12 @@ export function GymActions({ gym, deal, deals, team, plans, sources, tags, userI
   };
 
   return (
-    <section className="space-y-3">
-      <div className="flex flex-wrap gap-2">
-        {actions.filter((a) => a.show).map((a) => (
-          <button key={a.key} type="button" onClick={() => setOpen(open === a.key ? null : a.key)}
-            className={`rounded-lg border px-3 py-1.5 text-sm ${open === a.key ? "border-brand bg-brand/10 text-brand-ink" : "border-line hover:border-brand"}`}>
-            {a.label}
-          </button>
-        ))}
-      </div>
-      {open && (
-        <div className="space-y-3 rounded-xl border border-brand/40 bg-panel p-4">
-          <div className="flex items-center justify-between">
-            <h2 className="font-semibold">{title[open]}</h2>
-            <button type="button" onClick={() => setOpen(null)} className="text-sm text-fg-soft">Cerrar</button>
-          </div>
+    <div className="flex flex-wrap gap-2">
+      {actions.filter((a) => a.show).map(({ key, label, icon: Icon }, i) => (
+        <button key={key} type="button" onClick={() => setOpen(key)} className={i === 0 ? `${primaryButton} inline-flex items-center gap-1.5` : pill}><Icon className="size-4" />{label}</button>
+      ))}
+      <Modal open={!!open} onClose={() => setOpen(null)} title={open ? title[open] : ""} wide={open !== "contacto"}>
+        <div className="space-y-3">
           {open === "interaccion" && <ActivityForm gymId={gym.id} deals={deals} />}
           {open === "etapa" && deal && <PastStageForm dealId={deal.id} />}
           {open === "contacto" && <ContactForm gymId={gym.id} />}
@@ -64,7 +59,7 @@ export function GymActions({ gym, deal, deals, team, plans, sources, tags, userI
           {open === "notas" && <GymNotesForm id={gym.id} needs={gym.needs} notes={gym.notes} />}
           {open === "datos" && <GymForm gym={gym} sources={sources} team={team} defaultOwner={userId} tags={tags} />}
         </div>
-      )}
-    </section>
+      </Modal>
+    </div>
   );
 }

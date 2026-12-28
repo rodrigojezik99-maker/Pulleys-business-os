@@ -6,6 +6,7 @@ import { Suspense, useState } from "react";
 import { Menu, Plus, X } from "lucide-react";
 import { LinkPending } from "@/components/link-pending";
 import { Slide } from "@/components/slide";
+import { Toaster } from "@/components/toast";
 import { NAV_BAR, NAV_GROUPS, isActive, type NavItem } from "./nav";
 import { QuickAdd } from "./quick-add";
 
@@ -61,6 +62,7 @@ export function Shell({ chatsBadge, account, bell }: Props) {
         </Suspense>
       </nav>
 
+      <Toaster />
       <QuickAdd open={creating} onClose={() => setCreating(false)} />
     </>
   );

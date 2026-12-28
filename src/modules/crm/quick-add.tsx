@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { quickAddProspect } from "./actions";
-import { field, primaryButton } from "@/components/form";
+import { Check, Plus } from "lucide-react";
+import { darkField } from "@/components/ui";
 
 type Item = { key: number; name: string; id?: string; error?: string };
 
@@ -37,30 +38,32 @@ export function QuickAddProspect() {
   }
 
   return (
-    <section className="space-y-2 rounded-xl border border-line bg-panel p-3 md:p-4">
+    <div className="mt-5 space-y-2">
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); add(); }}>
         <input ref={input} name="name" aria-label="Nombre del prospecto" placeholder="Nombre del gimnasio y Enter" required maxLength={160}
-          autoComplete="off" autoCapitalize="words" enterKeyHint="done" className={`${field} min-w-0 flex-1`} />
-        <button className={primaryButton}>Agregar</button>
+          autoComplete="off" autoCapitalize="words" enterKeyHint="done" className={`${darkField} min-w-0 flex-1`} />
+        <button aria-label="Agregar gimnasio" className="group grid size-[3.125rem] shrink-0 place-items-center rounded-full bg-brand text-brand-fg">
+          <Plus className="size-6 transition-transform duration-300 group-hover:rotate-90" />
+        </button>
       </form>
       <ul aria-live="polite" className="space-y-1 text-sm empty:hidden">
         {items.map((i) => (
-          <li key={i.key} className="flex items-center justify-between gap-3">
+          <li key={i.key} className="rise flex items-center justify-between gap-3 rounded-2xl bg-white/[0.07] px-4 py-2">
             {i.error ? (
               <>
-                <span className="min-w-0 text-danger"><span className="font-medium">{i.name}</span>: {i.error}</span>
-                <button type="button" onClick={() => retry(i)} className="shrink-0 py-1 font-medium text-brand-ink">Reintentar</button>
+                <span className="min-w-0 text-[#ffa39a]"><span className="font-medium">{i.name}</span>: {i.error}</span>
+                <button type="button" onClick={() => retry(i)} className="shrink-0 py-1 font-medium text-brand">Reintentar</button>
               </>
             ) : i.id ? (
               <>
-                <span className="min-w-0 truncate"><span className="text-ok">✓</span> {i.name}</span>
-                <Link href={`/crm/gimnasios/${i.id}`} className="shrink-0 py-1 font-medium text-brand-ink">Completar datos ›</Link>
+                <span className="flex min-w-0 items-center gap-2"><Check className="pop size-4 shrink-0 text-brand" strokeWidth={3} /><span className="truncate">{i.name}</span></span>
+                <Link href={`/crm/gimnasios/${i.id}`} className="shrink-0 py-1 font-medium text-brand">Completar datos</Link>
               </>
-            ) : <span className="min-w-0 truncate py-1 text-fg-soft">Guardando {i.name}…</span>}
+            ) : <span className="min-w-0 truncate py-1 text-white/75">Guardando {i.name}…</span>}
           </li>
         ))}
       </ul>
-      <Link href="/crm/gimnasios/nuevo" className="inline-block text-xs text-fg-soft hover:text-brand-ink">Cargar con todos los datos</Link>
-    </section>
+      <Link href="/crm/gimnasios/nuevo" className="inline-block py-1 text-sm text-white/75 hover:text-brand">Cargar con todos los datos</Link>
+    </div>
   );
 }

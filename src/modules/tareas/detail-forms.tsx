@@ -9,7 +9,7 @@ import { TASK_PRIORITIES, TASK_PRIORITY_LABEL, TASK_STATUSES, TASK_STATUS_LABEL,
 export function TaskDetailForm({ task, team, areas }: { task: Task; team: Profile[]; areas: { id: string; name: string }[] }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveTaskDetails, {});
   return (
-    <form action={action} className="space-y-4 rounded-xl border border-line bg-panel p-4">
+    <form action={action} className="space-y-4 rounded-3xl border border-line bg-panel p-4">
       <input type="hidden" name="id" value={task.id} />
       <Field label="Título *"><input name="title" required maxLength={200} defaultValue={task.title} className={field} /></Field>
       <Field label="Descripción">
@@ -69,7 +69,7 @@ export function TrashCommentButton({ id, taskId }: { id: string; taskId: string 
   return (
     <button aria-label="Borrar comentario" disabled={pending}
       onClick={() => { if (confirm("¿Borrar este comentario?")) start(() => trashComment(id, taskId)); }}
-      className="rounded-md p-1 text-fg-soft hover:text-danger"><Trash2 className="size-3.5" /></button>
+      className="rounded-md p-1 text-fg-soft hover:text-danger"><Trash2 className="size-4" /></button>
   );
 }
 
@@ -79,7 +79,7 @@ export function TrashTaskButton({ id, title }: { id: string; title: string }) {
   return (
     <button disabled={pending}
       onClick={() => { if (confirm(`¿Eliminar «${title}»? Queda 30 días en la papelera.`)) start(async () => { await trashTask(id); router.push("/tareas"); }); }}
-      className="flex items-center gap-1 rounded-lg px-3 py-2 text-sm text-fg-soft hover:text-danger">
+      className="flex items-center gap-1 rounded-full px-3 py-2 text-sm text-fg-soft hover:text-danger">
       <Trash2 className="size-4" /> Eliminar
     </button>
   );

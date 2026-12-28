@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ViewTransition } from "react";
 import { requireMember } from "@/lib/supabase/server";
 import { INBOX_VIEWS, listInbox, type InboxStatus } from "@/modules/inbox/queries";
 import { NOTAS_TABS } from "@/modules/inbox/tabs";
-import { CaptureForm, InboxActions } from "@/modules/inbox/forms";
+import { CaptureForm, InboxNote } from "@/modules/inbox/forms";
 import { listTeam } from "@/modules/tareas/queries";
 import { SectionTabs } from "@/components/tabs";
+import { Hero, PageHead } from "@/components/ui";
 import { EmptyState } from "@/components/form";
 import { timeAgo } from "@/lib/dates";
 
@@ -26,29 +28,23 @@ export default async function NotasPage({ searchParams }: PageProps<"/notas">) {
   const who = (id: string | null) => { const p = team.find((t) => t.id === id); return p ? p.short_name || p.full_name : "Alguien"; };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold">Notas</h1>
-        <p className="text-sm text-fg-soft">Anotá ideas o lo que se les venga a la cabeza. Después, cada nota se pasa a tarea o proceso, o se archiva.</p>
-      </header>
-
-      <CaptureForm />
-
-      <SectionTabs active={view === "nueva" ? "/notas" : `/notas?ver=${view}`}
-        tabs={NOTAS_TABS} />
+    <div className="space-y-5">
+      <PageHead title="Notas" tabs={<SectionTabs active={view === "nueva" ? "/notas" : `/notas?ver=${view}`} tabs={NOTAS_TABS} />} />
+      <Hero lead="¿Qué se te ocurrió?"><CaptureForm /></Hero>
 
       {items.length === 0 ? <EmptyState>{EMPTY[view]}</EmptyState> : (
-        <ul className="divide-y divide-line rounded-xl border border-line bg-panel">
+        <ul className="gap-4 sm:columns-2 xl:columns-3">
           {items.map((item) => {
             const conv = item.converted_type && item.converted_id ? CONVERTED[item.converted_type] : null;
             return (
-              <li key={item.id} className="p-3">
-                <p className="mb-1 text-xs text-fg-soft">
-                  {who(item.created_by)} · {timeAgo(item.created_at)}
-                  {conv && <> · <Link href={conv.href(item.converted_id!)} className="text-brand-ink hover:underline">Ver {conv.label.toLowerCase()} →</Link></>}
-                </p>
-                <InboxActions item={item} />
-              </li>
+              <ViewTransition key={item.id} default="none" enter="note-in" exit="row-out" update="row-move">
+                <li className="mb-4 break-inside-avoid">
+                  <InboxNote item={item} tint={parseInt(item.id.slice(0, 2), 16)}>
+                    {who(item.created_by)} · {timeAgo(item.created_at)}
+                    {conv && <> · <Link href={conv.href(item.converted_id!)} className="font-medium text-brand-ink hover:underline">Ver {conv.label.toLowerCase()}</Link></>}
+                  </InboxNote>
+                </li>
+              </ViewTransition>
             );
           })}
         </ul>

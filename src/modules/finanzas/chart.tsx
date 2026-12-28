@@ -3,8 +3,8 @@ import { formatARS } from "./ui";
 import type { Month } from "./calc";
 
 // Gráfico mes a mes, dibujado en el servidor (SVG, sin librerías).
-// Colores: slots 1–3 de la paleta validada (se leen también sobre fondo claro) (azul, naranja, aqua).
-const C = { ingresos: "#338ced", costos: "#e76624", resultado: "#00a888" };
+// Colores de la marca: verde lo que entra, pizarra lo que sale y naranja la línea del resultado.
+const C = { ingresos: "#8aa81c", costos: "#1b2227", resultado: "#d9541e" };
 type Row = { month: Month; ingresos: number; costos: number; resultado: number };
 
 const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
@@ -25,7 +25,7 @@ function niceTicks(min: number, max: number, count = 4) {
 
 export function MonthlyChart({ rows, selected }: { rows: Row[]; selected: Month }) {
   if (rows.length === 0) {
-    return <p className="rounded-xl border border-line bg-panel p-4 text-sm text-fg-soft">El gráfico aparece cuando cargues el primer gimnasio o costo fijo.</p>;
+    return <p className="rounded-3xl border border-line bg-panel p-4 text-sm text-fg-soft">El gráfico aparece cuando cargues el primer gimnasio o costo fijo.</p>;
   }
   const W = 720, H = 240, L = 52, R = 8, T = 10, B = 28;
   const values = rows.flatMap((r) => [r.ingresos, r.costos, r.resultado, 0]);
@@ -44,11 +44,13 @@ export function MonthlyChart({ rows, selected }: { rows: Row[]; selected: Month 
       ? `M${x},${y0} V${top + r} Q${x},${top} ${x + r},${top} H${x + barW - r} Q${x + barW},${top} ${x + barW},${top + r} V${y0} Z`
       : `M${x},${y0} V${y1 - r} Q${x},${y1} ${x + r},${y1} H${x + barW - r} Q${x + barW},${y1} ${x + barW},${y1 - r} V${y0} Z`;
   };
+  // Las barras crecen desde la línea del cero.
+  const bars = (i: number) => ({ "--i": i, transformOrigin: `0 ${y(0)}px`, transformBox: "view-box" }) as React.CSSProperties;
   const line = rows.map((r, i) => `${i ? "L" : "M"}${cx(i)},${y(r.resultado)}`).join(" ");
 
   return (
-    <div className="space-y-3 rounded-xl border border-line bg-panel p-4">
-      <ul className="flex flex-wrap gap-4 text-xs text-fg-soft" aria-label="Referencias">
+    <div className="space-y-3 rounded-3xl border border-line bg-panel p-5">
+      <ul className="flex flex-wrap gap-4 text-sm text-fg-soft" aria-label="Referencias">
         <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm" style={{ background: C.ingresos }} />Ingresos</li>
         <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm" style={{ background: C.costos }} />Costos</li>
         <li className="flex items-center gap-1.5"><span className="h-0.5 w-3 rounded" style={{ background: C.resultado }} />Resultado</li>
@@ -72,8 +74,8 @@ export function MonthlyChart({ rows, selected }: { rows: Row[]; selected: Month 
                   <title>{label}</title>
                   <rect x={L + slot * i} y={T} width={slot} height={H - T - B} rx={6}
                     className={sel ? "fill-fg/10" : "fill-transparent group-hover:fill-fg/5"} />
-                  {bar(r.ingresos, x0) && <path d={bar(r.ingresos, x0)!} fill={C.ingresos} />}
-                  {bar(r.costos, x0 + barW + 2) && <path d={bar(r.costos, x0 + barW + 2)!} fill={C.costos} />}
+                  {bar(r.ingresos, x0) && <path d={bar(r.ingresos, x0)!} fill={C.ingresos} className="grow-y" style={bars(i)} />}
+                  {bar(r.costos, x0 + barW + 2) && <path d={bar(r.costos, x0 + barW + 2)!} fill={C.costos} className="grow-y" style={bars(i)} />}
                   <text x={cx(i)} y={H - 10} textAnchor="middle"
                     className={`text-[11px] ${sel ? "fill-fg font-semibold" : "fill-fg-soft"}`}>
                     {monthShort(r.month)}{r.month.endsWith("-01") || i === 0 ? ` ${r.month.slice(2, 4)}` : ""}
@@ -82,7 +84,7 @@ export function MonthlyChart({ rows, selected }: { rows: Row[]; selected: Month 
               </Link>
             );
           })}
-          <path d={line} fill="none" stroke={C.resultado} strokeWidth={2} strokeLinejoin="round" className="pointer-events-none" />
+          <path d={line} fill="none" stroke={C.resultado} strokeWidth={2} strokeLinejoin="round" pathLength={1} strokeDasharray={1} className="draw pointer-events-none" style={{ "--len": 1 } as React.CSSProperties} />
           {rows.map((r, i) => (
             <circle key={r.month} cx={cx(i)} cy={y(r.resultado)} r={4} fill={C.resultado} stroke="#ffffff" strokeWidth={2} className="pointer-events-none" />
           ))}

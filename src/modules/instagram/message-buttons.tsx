@@ -2,6 +2,7 @@
 import { useState, useTransition } from "react";
 import { Check, MessageCircle, RotateCcw } from "lucide-react";
 import { primaryButton } from "@/components/form";
+import { useRun } from "@/components/toast";
 import { enableMessages, setThreadPending } from "./actions";
 
 export function EnableMessagesButton() {
@@ -19,16 +20,11 @@ export function EnableMessagesButton() {
 }
 
 export function PendingButton({ id, pending: isPending }: { id: string; pending: boolean }) {
-  const [busy, start] = useTransition();
-  const [error, setError] = useState<string | null>(null);
+  const { pending: busy, run } = useRun();
   return (
-    <span className="inline-flex items-center gap-2">
-      <button type="button" disabled={busy}
-        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-fg-soft hover:bg-muted hover:text-fg disabled:opacity-50"
-        onClick={() => start(async () => { try { setError(null); await setThreadPending(id, !isPending); } catch { setError("No se pudo guardar."); } })}>
-        {isPending ? <><Check className="size-3.5" />Marcar atendido</> : <><RotateCcw className="size-3.5" />Volver a pendientes</>}
-      </button>
-      {error && <span className="text-xs text-danger">{error}</span>}
-    </span>
+    <button type="button" disabled={busy} onClick={() => run(() => setThreadPending(id, !isPending), { ok: isPending ? "Mensaje atendido" : "Volvió a pendientes", undo: () => setThreadPending(id, isPending) })}
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold disabled:opacity-60 ${isPending ? "bg-brand text-brand-fg" : "bg-muted text-fg-soft hover:text-fg"}`}>
+      {isPending ? <><Check className="size-4" strokeWidth={3} />Atendido</> : <><RotateCcw className="size-4" />Reabrir</>}
+    </button>
   );
 }

@@ -28,7 +28,7 @@ export function HistoryEntry(props: Props) {
         <div className="min-w-0 flex-1">{props.children}</div>
         <button type="button" aria-label="Editar" title="Editar o borrar" onClick={() => setEditing(true)}
           className="mt-0.5 shrink-0 text-fg-soft opacity-60 hover:text-brand-ink hover:opacity-100">
-          <Pencil className="size-3.5" />
+          <Pencil className="size-4" />
         </button>
       </div>
     );
@@ -51,7 +51,7 @@ export function HistoryEntry(props: Props) {
         </>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <button disabled={pending} className="rounded-lg bg-brand px-3 py-1.5 text-sm font-medium text-brand-fg disabled:opacity-60">{pending ? "Guardando…" : "Guardar"}</button>
+        <button disabled={pending} className="rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-brand-fg disabled:opacity-60">{pending ? "Guardando…" : "Guardar"}</button>
         <button type="button" disabled={pending} onClick={() => setEditing(false)} className="px-2 text-sm text-fg-soft">Cancelar</button>
         <button type="button" disabled={pending}
           onClick={() => { if (confirm("¿Borrar esta entrada del historial?")) run(() => props.kind === "stage" ? deleteHistoryEntry(props.id) : trashActivity(props.id)); }}

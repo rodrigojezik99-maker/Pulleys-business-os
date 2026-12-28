@@ -20,22 +20,22 @@ export default async function ConversationPage({ params }: PageProps<"/marketing
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <Link href="/marketing/mensajes" className="text-sm text-brand-ink hover:underline">← Mensajes de Instagram</Link>
+      <Link href="/marketing/mensajes" className="text-sm font-medium hover:text-brand-ink">Volver a los mensajes</Link>
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-xl font-semibold">{threadName(thread)}</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">{threadName(thread)}</h1>
           {thread.username && thread.name && <p className="text-sm text-fg-soft">{thread.name}</p>}
         </div>
         <div className="flex items-center gap-2">
           <PendingButton id={thread.id} pending={thread.pending} />
           <a href="https://www.instagram.com/direct/inbox/" target="_blank" rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-sm font-medium text-brand-fg">Responder en Instagram<ExternalLink className="size-3.5" /></a>
+            className="inline-flex items-center gap-1.5 rounded-full bg-deep px-4 py-2 text-sm font-semibold text-white">Responder en Instagram<ExternalLink className="size-4" /></a>
         </div>
       </header>
-      <ul className="space-y-2 rounded-xl border border-line bg-panel p-4">
+      <ul className="space-y-2 rounded-3xl border border-line bg-panel p-4">
         {messages.map((m) => (
           <li key={m.mid} className={`flex ${m.from_us ? "justify-end" : ""}`}>
-            <div className={`max-w-[85%] rounded-xl px-3 py-2 text-sm ${m.from_us ? "bg-brand text-brand-fg" : "bg-muted"}`}>
+            <div className={`rise max-w-[85%] rounded-3xl px-4 py-2.5 ${m.from_us ? "rounded-br-md bg-brand text-brand-fg" : "rounded-bl-md bg-muted"}`}>
               {m.deleted_at ? <p className="italic opacity-80">Mensaje eliminado</p> : <>
                 {m.kinds.map((k, i) => <p key={i} className="italic opacity-80">{kindLabel(k)}</p>)}
                 {m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}

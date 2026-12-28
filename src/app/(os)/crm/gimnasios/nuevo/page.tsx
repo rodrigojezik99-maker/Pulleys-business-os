@@ -12,8 +12,8 @@ export default async function NewGymPage() {
   const [{ sources }, team] = await Promise.all([getLookups(supabase), listTeam(supabase)]);
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <Link href="/crm/gimnasios" className="text-sm text-fg-soft">← Gimnasios</Link>
-      <h1 className="text-2xl font-semibold">Nuevo gimnasio</h1>
+      <Link href="/crm/gimnasios" className="text-sm font-medium hover:text-brand-ink">‹ Gimnasios</Link>
+      <h1 className="text-3xl font-semibold tracking-tight">Nuevo gimnasio</h1>
       <GymForm sources={sources} team={team} defaultOwner={userId} />
     </div>
   );

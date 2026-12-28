@@ -12,8 +12,8 @@ export default async function NuevoProcesoPage() {
   return (
     <div className="space-y-6">
       <div>
-        <Link href="/equipo/procesos" className="text-sm text-fg-soft hover:text-fg">← Procesos</Link>
-        <h1 className="text-2xl font-semibold">Nuevo proceso</h1>
+        <Link href="/equipo/procesos" className="text-sm font-medium hover:text-brand-ink">‹ Procesos</Link>
+        <h1 className="text-3xl font-semibold tracking-tight">Nuevo proceso</h1>
       </div>
       <ProcessForm areas={areas} team={people} defaultOwner={userId} />
     </div>

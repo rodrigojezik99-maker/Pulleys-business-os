@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { ExternalLink, PlugZap } from "lucide-react";
 import { requireMember } from "@/lib/supabase/server";
+import { Num } from "@/components/num";
+import { Hero, PageHead } from "@/components/ui";
 import { SectionTabs } from "@/components/tabs";
 import { formatDate, formatDateTime, todayISO } from "@/lib/dates";
 import { followerDelta, marketingTabs } from "@/modules/instagram/constants";
@@ -23,7 +25,7 @@ const ERRORS: Record<string, string> = {
 };
 const TYPE: Record<string, string> = { IMAGE: "Post", CAROUSEL_ALBUM: "Carrusel", VIDEO: "Video", REELS: "Reel" };
 
-const connectBtn = "inline-flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-brand-fg";
+const connectBtn = "inline-flex items-center gap-1.5 rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-brand-fg";
 
 export default async function EstadisticasPage({ searchParams }: PageProps<"/marketing/estadisticas">) {
   const { supabase } = await requireMember();
@@ -32,26 +34,22 @@ export default async function EstadisticasPage({ searchParams }: PageProps<"/mar
   const flash = typeof sp.error === "string" ? ERRORS[sp.error] ?? "No se pudo conectar." : null;
 
   return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold">Marketing</h1>
-        <p className="text-sm text-fg-soft">Cómo le va al Instagram de Pulleys: seguidores y rendimiento de cada publicación.</p>
-      </header>
-      <SectionTabs tabs={marketingTabs(chats)} active="/marketing/estadisticas" />
+    <div className="space-y-5">
+      <PageHead title="Marketing" tabs={<SectionTabs tabs={marketingTabs(chats)} active="/marketing/estadisticas" />} />
 
-      {flash && <p className="rounded-xl border border-danger/40 bg-danger/10 p-3 text-sm text-danger">{flash}</p>}
-      {sp.conectado && stats.state === "ok" && <p className="rounded-xl border border-ok/40 bg-ok/10 p-3 text-sm text-ok">Cuenta conectada.</p>}
+      {flash && <p className="rounded-3xl border border-danger/40 bg-danger/10 p-3 text-sm text-danger">{flash}</p>}
+      {sp.conectado && stats.state === "ok" && <p className="rounded-3xl border border-ok/40 bg-ok/10 p-3 text-sm text-ok">Cuenta conectada.</p>}
 
       {stats.state === "config" && (
-        <section className="rounded-xl border border-dashed border-line bg-panel p-5 text-sm">
+        <section className="rounded-3xl border border-dashed border-line bg-panel p-5 text-sm">
           <p className="flex items-center gap-2 font-medium"><PlugZap className="size-4 text-brand-ink" />Falta configurar la app de Meta</p>
           <p className="mt-1 text-fg-soft">Para conectar la cuenta hacen falta cuatro variables en Vercel: <code>META_APP_ID</code>, <code>META_APP_SECRET</code>, <code>META_CONFIG_ID</code> e <code>IG_TOKEN_KEY</code>. Cuando estén cargadas, acá aparece el botón &quot;Conectar Instagram&quot;.</p>
         </section>
       )}
 
       {stats.state === "desconectado" && (
-        <section className="rounded-xl border border-dashed border-line bg-panel p-6 text-center">
-          <p className="font-medium">La cuenta de Instagram todavía no está conectada.</p>
+        <section className="rounded-3xl border border-dashed border-line bg-panel p-6 text-center">
+          <p className="text-xl font-semibold">Conectá Instagram y mirá cómo crece la cuenta.</p>
           <p className="mx-auto mt-1 max-w-md text-sm text-fg-soft">Se entra con Meta, se elige el portfolio &quot;Pulleys System&quot; y la cuenta de Instagram de Pulleys. El acceso queda guardado cifrado.</p>
           {/* Link común (no <Link>): es una ruta del servidor que redirige a Instagram. */}
           <a href="/api/instagram/connect" className={`${connectBtn} mt-4`}><PlugZap className="size-4" />Conectar Instagram</a>
@@ -59,7 +57,7 @@ export default async function EstadisticasPage({ searchParams }: PageProps<"/mar
       )}
 
       {stats.state === "error" && (
-        <section className="space-y-3 rounded-xl border border-danger/40 bg-panel p-5 text-sm">
+        <section className="space-y-3 rounded-3xl border border-danger/40 bg-panel p-5 text-sm">
           <p className="font-medium">No se pudieron traer los datos{stats.username ? ` de @${stats.username}` : ""}.</p>
           <p className="text-fg-soft">{stats.message}</p>
           <div className="flex flex-wrap items-center gap-2">
@@ -74,51 +72,33 @@ export default async function EstadisticasPage({ searchParams }: PageProps<"/mar
         const today = todayISO();
         const d7 = followerDelta(history, 7, today);
         const d30 = followerDelta(history, 30, today);
-        const delta = (d: typeof d7) => d ? <span className={d.delta > 0 ? "text-ok" : d.delta < 0 ? "text-danger" : ""}>{d.delta > 0 ? "+" : ""}{nf.format(d.delta)} <span className="text-fg-soft">desde {formatDate(d.since)}</span></span> : <span className="text-fg-soft">sin datos aún</span>;
         return (
           <>
-            <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel p-4">
-              <div className="flex items-center gap-3">
-                {profile.profile_picture_url && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={profile.profile_picture_url} alt="" className="size-12 rounded-full object-cover" />
-                )}
-                <div>
-                  <p className="font-semibold">@{profile.username}</p>
-                  {profile.name && <p className="text-sm text-fg-soft">{profile.name}</p>}
+            <Hero lead={<><Num value={profile.followers_count ?? 0} /> seguidores.</>}
+              note={d30 ? (d30.delta > 0 ? `Sumaron ${nf.format(d30.delta)} desde el ${formatDate(d30.since)}.` : d30.delta < 0 ? `Bajaron ${nf.format(-d30.delta)} desde el ${formatDate(d30.since)}.` : `Igual que el ${formatDate(d30.since)}.`) : "La evolución aparece desde el segundo día."}
+              aside={
+                <div className="flex items-center gap-3">
+                  {profile.profile_picture_url && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={profile.profile_picture_url} alt="" className="size-14 rounded-full border-2 border-brand object-cover" />
+                  )}
+                  <div><p className="font-semibold">@{profile.username}</p><p className="text-sm text-white/75">{n(profile.media_count)} publicaciones</p></div>
                 </div>
-              </div>
-              <div className="flex items-center gap-2 text-xs text-fg-soft">
-                <span>{stats.expiresAt ? `Acceso válido hasta ${formatDate(stats.expiresAt.slice(0, 10))}` : "Acceso sin vencimiento"}</span>
-                <DisconnectButton />
-              </div>
-            </section>
+              }>
+              {d7 && <p className="mt-4 inline-block rounded-full bg-white/10 px-4 py-2 text-sm font-medium">{d7.delta > 0 ? "+" : ""}{nf.format(d7.delta)} en la última semana</p>}
+            </Hero>
 
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              {[
-                { label: "Seguidores", value: n(profile.followers_count) },
-                { label: "Últimos 7 días", value: delta(d7) },
-                { label: "Últimos 30 días", value: delta(d30) },
-                { label: "Publicaciones", value: n(profile.media_count) },
-              ].map((k) => (
-                <div key={k.label} className="rounded-xl border border-line bg-panel p-4">
-                  <p className="text-xs text-fg-soft">{k.label}</p>
-                  <p className="mt-1 text-xl font-semibold">{k.value}</p>
-                </div>
-              ))}
-            </div>
-
-            <section className="space-y-2 rounded-xl border border-line bg-panel p-4">
-              <h2 className="text-sm font-semibold">Evolución de seguidores</h2>
+            <section className="space-y-2 rounded-3xl border border-line bg-panel p-5">
+              <h2 className="text-lg font-semibold">Evolución de seguidores</h2>
               <FollowersChart rows={history} />
             </section>
 
             <section className="space-y-2">
-              <h2 className="text-sm font-semibold">Últimas publicaciones</h2>
+              <h2 className="text-lg font-semibold">Últimas publicaciones</h2>
               {media.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-line p-4 text-center text-sm text-fg-soft">La cuenta todavía no tiene publicaciones.</p>
+                <p className="rounded-3xl border border-dashed border-line p-4 text-center text-sm text-fg-soft">La cuenta todavía no tiene publicaciones.</p>
               ) : (
-                <div className="overflow-x-auto rounded-xl border border-line bg-panel">
+                <div className="overflow-x-auto rounded-3xl border border-line bg-panel">
                   <table className="w-full min-w-[640px] text-sm">
                     <thead className="text-left text-xs text-fg-soft">
                       <tr className="border-b border-line">
@@ -148,6 +128,9 @@ export default async function EstadisticasPage({ searchParams }: PageProps<"/mar
                 </div>
               )}
             </section>
+            <p className="flex flex-wrap items-center gap-2 text-sm text-fg-soft">
+              {stats.expiresAt ? `Acceso válido hasta ${formatDate(stats.expiresAt.slice(0, 10))}` : "Acceso sin vencimiento"}<DisconnectButton />
+            </p>
           </>
         );
       })()}

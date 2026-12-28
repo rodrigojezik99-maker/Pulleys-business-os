@@ -1,50 +1,24 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireMember } from "@/lib/supabase/server";
-import { bucketByDue, listOpenTasks, listTeam } from "@/modules/tareas/queries";
+import { listOpenTasks, listTeam } from "@/modules/tareas/queries";
+import { TaskBoard } from "@/modules/tareas/board";
 import { TaskForm } from "@/modules/tareas/task-form";
 import { TaskRow } from "@/modules/tareas/task-row";
+import { TaskWeek } from "@/modules/tareas/week";
 import { SectionTabs } from "@/components/tabs";
-import { addDaysISO, formatDate, todayISO } from "@/lib/dates";
-import { TASK_STATUS_LABEL, type Profile, type Task, type TaskStatus } from "@/lib/types";
+import { Avatar, Hero, PageHead } from "@/components/ui";
+import { todayISO } from "@/lib/dates";
 
 export const metadata: Metadata = { title: "Tareas" };
 
 const VIEWS = [
-  { key: "mias", label: "Mis tareas" },
+  { key: "mias", label: "Mías" },
   { key: "todas", label: "Todas" },
   { key: "persona", label: "Por persona" },
   { key: "tablero", label: "Tablero" },
 ] as const;
 type View = (typeof VIEWS)[number]["key"];
-
-function Section({ title, tasks, team, overdue, tone }: { title: string; tasks: Task[]; team: Profile[]; overdue?: boolean; tone?: string }) {
-  if (!tasks.length) return null;
-  return (
-    <section>
-      <h2 className={`mb-2 text-sm font-semibold ${tone ?? ""}`}>{title} <span className="font-normal text-fg-soft">· {tasks.length}</span></h2>
-      <ul className="divide-y divide-line rounded-xl border border-line bg-panel">
-        {tasks.map((t) => <TaskRow key={t.id} task={t} team={team} overdue={overdue} />)}
-      </ul>
-    </section>
-  );
-}
-
-function ByDue({ tasks, team }: { tasks: Task[]; team: Profile[] }) {
-  const today = todayISO();
-  const b = bucketByDue(tasks, today, addDaysISO(today, 7));
-  if (!tasks.length) return <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-fg-soft">No hay tareas abiertas.</p>;
-  return (
-    <div className="space-y-6">
-      <Section title="Vencidas" tasks={b.vencidas} team={team} overdue tone="text-danger" />
-      <Section title="Hoy" tasks={b.hoy} team={team} />
-      <Section title="Próximos 7 días" tasks={b.semana} team={team} />
-      <Section title="Más adelante" tasks={b.despues} team={team} />
-      <Section title="Sin fecha" tasks={b.sinFecha} team={team} />
-    </div>
-  );
-}
 
 export default async function TareasPage({ searchParams }: PageProps<"/tareas">) {
   const { supabase, userId } = await requireMember();
@@ -52,63 +26,47 @@ export default async function TareasPage({ searchParams }: PageProps<"/tareas">)
   // Enlaces viejos de notificaciones (/tareas?id=…) van a la ficha.
   if (typeof params.id === "string") redirect(`/tareas/${encodeURIComponent(params.id)}`);
   const view: View = VIEWS.some((v) => v.key === params.vista) ? (params.vista as View) : "mias";
-
-  const [team, tasks] = await Promise.all([
-    listTeam(supabase),
-    listOpenTasks(supabase, view === "mias" ? { assigneeId: userId } : {}),
-  ]);
-  const name = (id: string | null) => team.find((p) => p.id === id);
+  const [team, all] = await Promise.all([listTeam(supabase), listOpenTasks(supabase)]);
+  const today = todayISO();
+  const mine = all.filter((t) => t.assignee_id === userId);
+  const tasks = view === "mias" ? mine : all;
+  const now = tasks.filter((t) => t.due_date === today).length;
+  const late = tasks.filter((t) => t.due_date && t.due_date < today).length;
+  const s = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const who = view === "mias" ? "Tenés" : "Hay";
 
   return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold">Tareas</h1>
-        <p className="text-sm text-fg-soft">Todas las tareas del equipo, de cualquier módulo, en un solo lugar.</p>
-      </header>
+    <div className="space-y-5">
+      <PageHead title="Tareas" tabs={<SectionTabs active={`/tareas?vista=${view}`} tabs={VIEWS.map((v) => ({ href: `/tareas?vista=${v.key}`, label: v.label }))} />} />
 
-      <TaskForm team={team} defaultAssignee={userId} />
+      <Hero
+        lead={now + late === 0 ? "Nada urgente por hoy. ¿Qué sigue?" : now === 0 ? `${who} ${s(late, "tarea vencida", "tareas vencidas")}.`
+          : `${who} ${s(now, "tarea", "tareas")} para hoy${late ? ` y ${s(late, "vencida", "vencidas")}` : ""}.`}>
+        <TaskForm team={team} defaultAssignee={userId} today={today} />
+      </Hero>
 
-      <SectionTabs active={`/tareas?vista=${view}`} tabs={VIEWS.map((v) => ({ href: `/tareas?vista=${v.key}`, label: v.label }))} />
-
-      {(view === "mias" || view === "todas") && <ByDue tasks={tasks} team={team} />}
+      {(view === "mias" || view === "todas") && (
+        <TaskWeek key={view} tasks={tasks} team={team} today={today} empty={view === "mias" ? "No tenés tareas abiertas. Escribí la primera arriba." : "El equipo no tiene tareas abiertas."} />
+      )}
 
       {view === "persona" && (
-        <div className="space-y-8">
-          {[...team.map((p) => ({ id: p.id as string | null, label: p.short_name || p.full_name })), { id: null, label: "Sin responsable" }].map((g) => {
-            const mine = tasks.filter((t) => t.assignee_id === g.id);
+        <div className="grid items-start gap-5 xl:grid-cols-2">
+          {[...team.map((p) => ({ id: p.id as string | null, label: p.short_name || p.full_name })), { id: null, label: null }].map((g) => {
+            const list = all.filter((t) => t.assignee_id === g.id);
+            if (!g.id && !list.length) return null;
             return (
-              <div key={g.id ?? "none"} className="space-y-3">
-                <h2 className="text-lg font-semibold">{g.label} <span className="text-sm font-normal text-fg-soft">· {mine.length} abiertas</span></h2>
-                <ByDue tasks={mine} team={team} />
-              </div>
+              <section key={g.id ?? "none"} className="overflow-clip rounded-3xl border border-line bg-panel">
+                <h2 className="flex items-center gap-3 p-4 text-lg font-semibold">
+                  <Avatar name={g.label} />{g.label ?? "Sin responsable"}<span className="ml-auto text-sm font-normal text-fg-soft">{s(list.length, "abierta", "abiertas")}</span>
+                </h2>
+                {list.length > 0 && <ul className="divide-y divide-line border-t border-line">{list.map((t) => <TaskRow key={t.id} task={t} team={team} today={today} />)}</ul>}
+              </section>
             );
           })}
         </div>
       )}
 
-      {view === "tablero" && (
-        <div className="grid gap-4 overflow-x-auto md:grid-cols-4">
-          {(["pendiente", "en_curso", "bloqueada", "en_revision"] as TaskStatus[]).map((s) => {
-            const col = tasks.filter((t) => t.status === s);
-            return (
-              <div key={s} className="min-w-56 rounded-xl bg-muted p-3">
-                <h2 className="mb-2 text-sm font-semibold">{TASK_STATUS_LABEL[s]} <span className="font-normal text-fg-soft">· {col.length}</span></h2>
-                <ul className="space-y-2">
-                  {col.map((t) => (
-                    <li key={t.id} className="rounded-lg border border-line bg-panel p-3 text-sm">
-                      <Link href={`/tareas/${t.id}`} className="hover:text-brand-ink">{t.title}</Link>
-                      <p className="mt-1 text-xs text-fg-soft">
-                        {(name(t.assignee_id)?.short_name || name(t.assignee_id)?.full_name) ?? "Sin responsable"}
-                        {t.due_date ? ` · vence ${formatDate(t.due_date)}` : ""}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
-        </div>
-      )}
+      {view === "tablero" && <TaskBoard tasks={all} team={team} today={today} />}
     </div>
   );
 }

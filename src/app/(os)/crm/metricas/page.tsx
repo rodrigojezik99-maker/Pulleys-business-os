@@ -1,23 +1,27 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ChevronDown } from "lucide-react";
 import { requireMember } from "@/lib/supabase/server";
 import { getLookups, getMetricsData } from "@/modules/crm/queries";
 import { computeMetrics } from "@/modules/crm/metrics";
 import { listTeam } from "@/modules/tareas/queries";
+import { LinkPending } from "@/components/link-pending";
+import { Num } from "@/components/num";
+import { Slide } from "@/components/slide";
+import { Hero, PageHead } from "@/components/ui";
 import { CrmNav } from "@/modules/crm/ui";
-import { formatMoney } from "@/modules/crm/constants";
+import { SHORT_LABEL, formatMoney } from "@/modules/crm/constants";
 import { daysAgoTimestamp } from "@/lib/dates";
 
 export const metadata: Metadata = { title: "Métricas comerciales" };
 
 const PERIODS = [{ k: "7", label: "7 días" }, { k: "30", label: "30 días" }, { k: "90", label: "90 días" }, { k: "365", label: "12 meses" }];
 
-function Stat({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
+function Stat({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-xl border border-line bg-panel p-4">
-      <p className="text-sm text-fg-soft">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
-      {hint && <p className="mt-1 text-xs text-fg-soft">{hint}</p>}
+    <div className="rounded-3xl border border-line bg-panel p-5">
+      <p className="truncate text-2xl font-semibold tabular-nums md:text-3xl">{typeof value === "number" ? <Num value={value} /> : value}</p>
+      <p className="mt-1 text-sm text-fg-soft">{label}</p>
     </div>
   );
 }
@@ -35,109 +39,91 @@ export default async function MetricsPage({ searchParams }: PageProps<"/crm/metr
   const lostNow = data.deals.filter((x) => x.stage === "perdido").length;
   const waitingNow = data.deals.filter((x) => x.stage === "en_espera").length;
   const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "—");
+  const label = PERIODS.find((x) => x.k === period)!.label;
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">CRM</h1>
-      <CrmNav active="/crm/metricas" />
-      <nav className="flex gap-2 text-sm">
-        {PERIODS.map((x) => (
-          <Link key={x.k} href={`/crm/metricas?periodo=${x.k}`}
-            className={`rounded-full border px-3 py-1 ${period === x.k ? "border-brand bg-brand font-medium text-brand-fg" : "border-line bg-panel text-fg-soft hover:text-fg"}`}>{x.label}</Link>
-        ))}
-      </nav>
+    <div className="space-y-5">
+      <PageHead title="CRM" tabs={<CrmNav active="/crm/metricas" />} />
 
-      <section className="overflow-x-auto rounded-xl border border-line bg-panel p-4">
-        <h2 className="font-semibold">Etapas</h2>
-        <p className="mb-3 text-xs text-fg-soft">
-          &quot;Llegaron&quot; cuenta los gimnasios cargados en el período que alcanzaron esa etapa o una posterior, aunque después se hayan perdido.
-        </p>
-        <table className="w-full min-w-[560px] text-sm">
-          <thead className="text-left text-fg-soft">
-            <tr>
-              <th className="py-1 font-medium">Etapa</th>
-              <th className="py-1 text-right font-medium">Hoy</th>
-              <th className="py-1 pl-4 font-medium">Llegaron en el período</th>
-              <th className="py-1 text-right font-medium">Avanzan desde la anterior</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
-            {m.funnel.map((f, i) => (
-              <tr key={f.key}>
-                <td className={`py-2 ${f.key === "cliente" ? "font-medium text-ok" : ""}`}>{f.label}</td>
-                <td className="py-2 text-right tabular-nums">{f.now}</td>
-                <td className="py-2 pl-4">
-                  <span className="flex items-center gap-2">
-                    <span className="h-3 rounded-full bg-brand/80" style={{ width: `${(f.reached / maxReached) * 60}%`, minWidth: f.reached ? 6 : 0 }} />
-                    <span className="tabular-nums">{f.reached}</span>
-                  </span>
-                </td>
-                <td className="py-2 text-right tabular-nums text-fg-soft">{i === 0 ? "" : pct(f.reached, m.funnel[i - 1].reached)}</td>
-              </tr>
+      <Hero
+        lead={m.won ? `${m.won} ${m.won === 1 ? "cliente nuevo" : "clientes nuevos"} en ${label}.` : `Sin clientes nuevos en ${label}.`}
+        note={m.closeRate == null ? "Todavía no hay ventas cerradas en este período." : `De cada 10 que se definieron, ${Math.round(m.closeRate * 10)} dijeron que sí.`}
+        aside={
+          <Slide id="periodo" active={period} className="menu flex gap-1 rounded-full bg-white/10 p-1 text-sm">
+            {PERIODS.map((x) => (
+              <Link key={x.k} href={`/crm/metricas?periodo=${x.k}`} data-on={period === x.k || undefined} aria-current={period === x.k ? "true" : undefined} className="whitespace-nowrap rounded-full px-3 py-2.5 font-medium text-white/75"><LinkPending>{x.label}</LinkPending></Link>
             ))}
-            <tr>
-              <td className="py-2 text-warn">En espera</td>
-              <td className="py-2 text-right tabular-nums">{waitingNow}</td>
-              <td className="py-2 pl-4 text-xs text-fg-soft">Pausados hasta la fecha de retomar</td>
-              <td />
-            </tr>
-            <tr>
-              <td className="py-2 text-danger">Perdido</td>
-              <td className="py-2 text-right tabular-nums">{lostNow}</td>
-              <td className="py-2 pl-4 tabular-nums">{m.lost}</td>
-              <td className="py-2 text-right text-fg-soft">{pct(m.lost, m.funnel[0]?.reached ?? 0)} del total</td>
-            </tr>
-          </tbody>
-        </table>
-      </section>
+          </Slide>
+        }>
+        {/* Cada etapa es un tramo más angosto: cuántos de los cargados en el período llegaron hasta ahí. */}
+        <ol className="mt-6 space-y-1.5" aria-label="Gimnasios cargados en el período que llegaron a cada etapa">
+          {m.funnel.map((f, i) => (
+            <li key={f.key} className="flex items-center gap-3">
+              <span className="w-20 shrink-0 truncate text-sm text-white/75 md:w-36"><span className="md:hidden">{SHORT_LABEL[f.key]}</span><span className="hidden md:inline">{f.label}</span></span>
+              <span className="relative h-9 min-w-0 flex-1">
+                <span className={`grow-x absolute inset-y-0 left-0 rounded-full ${f.key === "cliente" ? "bg-brand" : "bg-white/20"}`} style={{ width: `${(f.reached / maxReached) * 100}%`, minWidth: "2.75rem", animationDelay: `${150 + i * 70}ms` }} />
+                <span className={`absolute inset-y-0 left-4 flex items-center font-semibold ${f.key === "cliente" ? "text-brand-fg" : ""}`}>{f.reached}</span>
+              </span>
+              <span className="w-10 shrink-0 text-right text-sm text-white/75 md:w-28">{i === 0 ? "" : <><span className="hidden md:inline">avanza </span>{pct(f.reached, m.funnel[i - 1].reached)}</>}</span>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-4 text-sm text-white/75">{m.lost ? `${m.lost} ${m.lost === 1 ? "se perdió" : "se perdieron"} en el período.` : "Ninguno se perdió en el período."} Hoy hay {waitingNow} en espera y {lostNow} {lostNow === 1 ? "perdido" : "perdidos"} en total.</p>
+      </Hero>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Prospectos nuevos" value={m.newLeads} />
-        <Stat label="Oportunidades activas" value={m.activeDeals} hint="hoy" />
-        <Stat label="Propuestas enviadas" value={m.proposalsSent} />
-        <Stat label="Clientes ganados" value={m.won} />
-        <Stat label="Clientes perdidos" value={m.lost} />
-        <Stat label="Tasa de cierre" value={m.closeRate == null ? "—" : `${Math.round(m.closeRate * 100)}%`} hint="ganados / (ganados + perdidos)" />
-        <Stat label="Tiempo promedio de cierre" value={m.avgCloseDays == null ? "—" : `${Math.round(m.avgCloseDays)} días`} hint="histórico, desde el alta" />
-        <Stat label="Ingresos potenciales" value={money(m.potentialMrr)} hint="abono mensual de oportunidades abiertas" />
-        <Stat label="Ingresos concretados" value={money(m.wonMrr)} hint="abono mensual de ganados del período" />
-        <Stat label="Próximos pasos atrasados" value={m.followUpsDue.length} hint="hoy" />
-        <Stat label="Sin actividad hace 7+ días" value={m.stale.length} hint="oportunidades abiertas" />
+      <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+        <Stat label="Gimnasios nuevos" value={m.newLeads} />
+        <Stat label="En conversación hoy" value={m.activeDeals} />
+        <Stat label="En juego por mes" value={money(m.potentialMrr)} />
+        <Stat label="Ganado por mes" value={money(m.wonMrr)} />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <details className="group rounded-3xl border border-line bg-panel">
+        <summary className="flex cursor-pointer list-none items-center justify-between p-5 font-semibold">Ver más números<ChevronDown className="size-5 text-fg-soft transition-transform duration-300 group-open:rotate-180" /></summary>
+        <dl className="grid gap-x-10 px-5 pb-5 sm:grid-cols-2">
+          {[
+            ["Propuestas enviadas", m.proposalsSent],
+            ["Clientes perdidos", m.lost],
+            ["Tasa de cierre", m.closeRate == null ? "—" : `${Math.round(m.closeRate * 100)}%`],
+            ["Tiempo promedio de cierre", m.avgCloseDays == null ? "—" : `${Math.round(m.avgCloseDays)} días`],
+            ["Seguimientos para hoy o atrasados", m.followUpsDue.length],
+            ["Sin actividad hace 7 días o más", m.stale.length],
+          ].map(([k, v]) => <div key={k} className="flex justify-between gap-4 border-t border-line py-2.5"><dt className="text-fg-soft">{k}</dt><dd className="font-semibold tabular-nums">{v}</dd></div>)}
+        </dl>
+      </details>
 
-        <section className="rounded-xl border border-line bg-panel p-4">
-          <h2 className="mb-3 font-semibold">Rendimiento comercial</h2>
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <section className="rounded-3xl border border-line bg-panel p-5">
+          <h2 className="mb-3 text-lg font-semibold">Cómo va cada uno</h2>
           <table className="w-full text-sm">
-            <thead className="text-left text-fg-soft"><tr><th className="py-1 font-medium">Persona</th><th className="py-1 text-right font-medium">Abiertas</th><th className="py-1 text-right font-medium">Ganados</th><th className="py-1 text-right font-medium">Perdidos</th><th className="py-1 text-right font-medium">Interacciones</th></tr></thead>
+            <thead className="text-left text-fg-soft"><tr><th className="py-1 font-medium">Persona</th><th className="py-1 text-right font-medium">Abiertas</th><th className="py-1 text-right font-medium">Ganados</th><th className="py-1 text-right font-medium">Perdidos</th><th className="py-1 text-right font-medium">Contactos</th></tr></thead>
             <tbody className="divide-y divide-line">
               {m.byOwner.map((o) => (
-                <tr key={o.ownerId ?? "none"}><td className="py-1.5">{name(o.ownerId)}</td><td className="py-1.5 text-right tabular-nums">{o.open}</td><td className="py-1.5 text-right tabular-nums">{o.won}</td><td className="py-1.5 text-right tabular-nums">{o.lost}</td><td className="py-1.5 text-right tabular-nums">{o.activities}</td></tr>
+                <tr key={o.ownerId ?? "none"}><td className="py-2.5">{name(o.ownerId)}</td><td className="py-2.5 text-right tabular-nums">{o.open}</td><td className="py-2.5 text-right tabular-nums">{o.won}</td><td className="py-2.5 text-right tabular-nums">{o.lost}</td><td className="py-2.5 text-right tabular-nums">{o.activities}</td></tr>
               ))}
               {!m.byOwner.length && <tr><td colSpan={5} className="py-4 text-center text-fg-soft">Sin datos todavía.</td></tr>}
             </tbody>
           </table>
         </section>
 
-        <section className="rounded-xl border border-line bg-panel p-4">
-          <h2 className="mb-3 font-semibold">Cómo llegan los gimnasios</h2>
+        <section className="rounded-3xl border border-line bg-panel p-5">
+          <h2 className="mb-3 text-lg font-semibold">Cómo llegan los gimnasios</h2>
           <table className="w-full text-sm">
             <thead className="text-left text-fg-soft"><tr><th className="py-1 font-medium">Cómo llegó</th><th className="py-1 text-right font-medium">Prospectos</th><th className="py-1 text-right font-medium">Clientes</th></tr></thead>
             <tbody className="divide-y divide-line">
               {[...m.bySource.entries()].sort((a, b) => b[1].leads - a[1].leads).map(([id, v]) => (
-                <tr key={id ?? "none"}><td className="py-1.5">{sources.find((s) => s.id === id)?.name ?? "Sin definir"}</td><td className="py-1.5 text-right tabular-nums">{v.leads}</td><td className="py-1.5 text-right tabular-nums">{v.won}</td></tr>
+                <tr key={id ?? "none"}><td className="py-2.5">{sources.find((s) => s.id === id)?.name ?? "Sin definir"}</td><td className="py-2.5 text-right tabular-nums">{v.leads}</td><td className="py-2.5 text-right tabular-nums">{v.won}</td></tr>
               ))}
               {!m.bySource.size && <tr><td colSpan={3} className="py-4 text-center text-fg-soft">Sin datos todavía.</td></tr>}
             </tbody>
           </table>
         </section>
 
-        <section className="rounded-xl border border-line bg-panel p-4">
-          <h2 className="mb-3 font-semibold">Motivos de pérdida</h2>
+        <section className="rounded-3xl border border-line bg-panel p-5">
+          <h2 className="mb-3 text-lg font-semibold">Por qué se van</h2>
           <ul className="divide-y divide-line text-sm">
             {[...m.lostByReason.entries()].sort((a, b) => b[1] - a[1]).map(([id, n]) => (
-              <li key={id ?? "none"} className="flex justify-between py-1.5"><span>{lostReasons.find((r) => r.id === id)?.name ?? "Sin motivo"}</span><span className="tabular-nums">{n}</span></li>
+              <li key={id ?? "none"} className="flex justify-between py-2.5"><span>{lostReasons.find((r) => r.id === id)?.name ?? "Sin motivo"}</span><span className="tabular-nums">{n}</span></li>
             ))}
             {!m.lostByReason.size && <li className="py-4 text-center text-fg-soft">Sin pérdidas registradas.</li>}
           </ul>
