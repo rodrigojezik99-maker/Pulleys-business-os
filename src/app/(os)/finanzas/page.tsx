@@ -6,7 +6,9 @@ import { getFinanzas } from "@/modules/finanzas/queries";
 import { addMonths, breakEvenGyms, isMonth, monthEstimate, monthlySeries, rateAt, type Month } from "@/modules/finanzas/calc";
 import { MonthlyChart } from "@/modules/finanzas/chart";
 import { ContributionForm, FixedCostTable, GymTable, RemoveContribution } from "@/modules/finanzas/forms";
-import { Card, Money, formatARS } from "@/modules/finanzas/ui";
+import { Barbell } from "@/modules/finanzas/barbell";
+import { Money, formatARS } from "@/modules/finanzas/ui";
+import { Hero, PageHead, SectionTitle, card } from "@/components/ui";
 import { formatDate, todayISO } from "@/lib/dates";
 
 export const metadata: Metadata = { title: "Finanzas" };
@@ -17,14 +19,25 @@ const monthName = (m: Month) => {
 };
 
 function MonthNav({ month, current }: { month: Month; current: Month }) {
-  const btn = "rounded-md border border-line bg-panel p-1.5 hover:border-brand";
+  const btn = "tap grid size-10 place-items-center rounded-full bg-white/10 hover:bg-brand hover:text-brand-fg";
   return (
     <nav aria-label="Mes" className="flex items-center gap-2">
-      <Link href={`/finanzas?mes=${addMonths(month, -1)}`} aria-label="Mes anterior" className={btn}><ChevronLeft className="size-4" /></Link>
-      <span className="min-w-36 text-center font-medium">{monthName(month)}</span>
-      <Link href={`/finanzas?mes=${addMonths(month, 1)}`} aria-label="Mes siguiente" className={btn}><ChevronRight className="size-4" /></Link>
-      {month !== current && <Link href="/finanzas" className="text-sm text-brand-ink hover:underline">Ir a este mes</Link>}
+      <Link href={`/finanzas?mes=${addMonths(month, -1)}`} aria-label="Mes anterior" className={btn}><ChevronLeft className="size-5" /></Link>
+      <span className="min-w-32 text-center font-semibold">{monthName(month)}</span>
+      <Link href={`/finanzas?mes=${addMonths(month, 1)}`} aria-label="Mes siguiente" className={btn}><ChevronRight className="size-5" /></Link>
+      {month !== current && <Link href="/finanzas" className="ml-1 text-sm font-medium text-brand hover:underline">Hoy</Link>}
     </nav>
+  );
+}
+
+/** Entra y sale, a la misma escala: se ve de un vistazo cuál pesa más. */
+function Flow({ label, value, top, hint, tone }: { label: string; value: number; top: number; hint: React.ReactNode; tone: string }) {
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-3"><span className="text-fg-soft">{label}</span><span className="text-2xl font-semibold md:text-3xl"><Money value={value} /></span></div>
+      <div className="mt-2 h-5 overflow-hidden rounded-full bg-muted"><div className={`grow-x h-full rounded-full ${tone}`} style={{ width: `${top ? (value / top) * 100 : 0}%` }} /></div>
+      <p className="mt-1.5 text-sm text-fg-soft">{hint}</p>
+    </div>
   );
 }
 
@@ -43,75 +56,59 @@ export default async function FinanzasPage({ searchParams }: PageProps<"/finanza
   const isCurrent = month === current;
   const invested = contributions.filter((c) => c.occurred_on.slice(0, 7) <= month).reduce((a, c) => a + c.amount_ars, 0);
   const investedThisMonth = contributions.filter((c) => c.occurred_on.slice(0, 7) === month).reduce((a, c) => a + c.amount_ars, 0);
-  const progress = be.necesarios ? Math.min(m.gimnasios / be.necesarios, 1) : 0;
+  const costs = m.costosGimnasios + m.costosFijos;
+  const plural = (n: number) => `${n} gimnasio${n === 1 ? "" : "s"}`;
+  const lead = !m.gimnasios && !costs ? "Cargá el primer gimnasio y sus costos."
+    : m.resultado >= 0 ? <>{isCurrent ? "Este mes quedan" : "Ese mes quedaron"} <span className="text-brand">{formatARS(m.resultado)}</span>.</>
+      : <>{isCurrent ? "Este mes faltan" : "Ese mes faltaron"} <span className="text-[#ffc46b]">{formatARS(-m.resultado)}</span> para cubrir los costos.</>;
 
   return (
-    <div className="space-y-8">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Finanzas</h1>
-          <p className="text-sm text-fg-soft">Cuánto genera Pulleys cada mes, cuánto llevamos invertido y cuántos gimnasios necesitamos para cubrir los costos.</p>
-        </div>
-        <MonthNav month={month} current={current} />
-      </header>
+    <div className="space-y-5">
+      <PageHead title="Finanzas" />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Card label={isCurrent ? "Este mes genera" : "Ese mes generó"} value={<Money value={m.resultado} />} tone={m.resultado >= 0 ? "text-ok" : ""}
-          hint="Abonos − costos por gimnasio − costos fijos" />
-        <Card label="Ingresos" value={<Money value={m.ingresos} />} hint={`${m.gimnasios} gimnasio${m.gimnasios === 1 ? "" : "s"} activo${m.gimnasios === 1 ? "" : "s"}`} />
-        <Card label="Costos" value={<Money value={m.costosGimnasios + m.costosFijos} />}
-          hint={<>Gimnasios <Money value={m.costosGimnasios} /> · fijos <Money value={m.costosFijos} /></>} />
-        <Card label={isCurrent ? "Total invertido" : `Invertido hasta ${monthName(month).toLowerCase()}`} value={<Money value={invested} />}
-          hint={investedThisMonth ? <>En el mes <Money value={investedThisMonth} /></> : "Sin aportes en el mes"} />
+      <Hero lead={lead} aside={<MonthNav month={month} current={current} />}
+        note={be.necesarios == null ? (m.gimnasios ? "Los gimnasios cargados cuestan igual o más de lo que pagan." : undefined)
+          : be.faltan ? `Con ${be.faltan === 1 ? "un gimnasio más" : `${be.faltan} gimnasios más`} se pagan solos todos los costos.` : `Los costos se cubren con ${plural(be.necesarios)} y ya hay ${m.gimnasios}.`}>
+        {be.necesarios != null && <Barbell key={month} have={m.gimnasios} need={be.necesarios} />}
+      </Hero>
+
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <section className={`${card} space-y-6`}>
+          <Flow label={isCurrent ? "Entra" : "Entró"} value={m.ingresos} top={Math.max(m.ingresos, costs)} tone="bg-brand" hint={`${plural(m.gimnasios)} ${m.gimnasios === 1 ? "activo" : "activos"}`} />
+          <Flow label={isCurrent ? "Sale" : "Salió"} value={costs} top={Math.max(m.ingresos, costs)} tone="bg-deep" hint={<>Gimnasios <Money value={m.costosGimnasios} /> y fijos <Money value={m.costosFijos} /></>} />
+        </section>
+        <section className={`${card} flex flex-col justify-center`}>
+          <p className="text-fg-soft">{isCurrent ? "Llevan invertido" : `Invertido hasta ${monthName(month).toLowerCase()}`}</p>
+          <p className="mt-1 text-3xl font-semibold"><Money value={invested} /></p>
+          <p className="mt-1.5 text-sm text-fg-soft">{investedThisMonth ? <>En el mes <Money value={investedThisMonth} /></> : "Sin aportes en el mes"}</p>
+          <a href="#inversion" className="mt-3 text-sm font-medium text-brand-ink hover:underline">Cargar un aporte</a>
+        </section>
       </div>
 
-      <section className="space-y-2">
-        <h2 className="font-semibold">Mes a mes</h2>
+      <section>
+        <SectionTitle note="Tocá un mes para verlo entero.">Mes a mes</SectionTitle>
         <MonthlyChart rows={series} selected={month} />
       </section>
 
-      <section className="space-y-3 rounded-xl border border-line bg-panel p-4">
-        <h2 className="font-semibold">Punto de equilibrio</h2>
-        {be.necesarios != null ? (
-          <>
-            <p className="text-sm">
-              Con un margen promedio de <b>{formatARS(be.margenPromedio!)}</b> por gimnasio, para cubrir <b>{formatARS(m.costosFijos)}</b> de costos fijos
-              necesitamos <b>{be.necesarios} gimnasios</b>. Hoy tenemos <b>{m.gimnasios}</b>
-              {be.faltan ? <>: faltan <b className="text-warn">{be.faltan}</b>.</> : <> <span className="text-ok">ya estamos por encima del equilibrio.</span></>}
-            </p>
-            <div className="h-2.5 overflow-hidden rounded-full bg-muted"><div className="grow-x h-full rounded-full bg-brand" style={{ width: `${progress * 100}%` }} /></div>
-            {be.ventasEquilibrio != null && <p className="text-xs text-fg-soft">Equivale a facturar unos {formatARS(be.ventasEquilibrio)} por mes.</p>}
-          </>
-        ) : (
-          <p className="text-sm text-fg-soft">
-            {m.gimnasios ? "Los gimnasios cargados no dejan margen (cuestan igual o más de lo que pagan)." : "Cargá los gimnasios con lo que pagan y lo que cuestan, y los costos fijos, para calcularlo."}
-          </p>
-        )}
-      </section>
-
-      <section className="space-y-2">
-        <h2 className="font-semibold">Gimnasios</h2>
-        <p className="text-sm text-fg-soft">
-          Un gimnasio cargado se repite solo todos los meses. Si cambiás un monto, vale desde {monthName(month).toLowerCase()} en adelante;
-          los meses anteriores quedan como estaban. Para que deje de contar, tocá «Activo» y queda de baja desde este mes.
-        </p>
+      <section>
+        <SectionTitle note={`Tocá un monto para cambiarlo. El cambio vale desde ${monthName(month).toLowerCase()} en adelante.`}>Gimnasios</SectionTitle>
         <GymTable gyms={gyms} crmGyms={crmGyms} month={month} />
       </section>
 
-      <section className="space-y-2">
-        <h2 className="font-semibold">Costos fijos por mes <span className="text-sm font-normal text-fg-soft">· también se repiten cada mes</span></h2>
+      <section>
+        <SectionTitle note="Se repiten solos todos los meses.">Costos fijos</SectionTitle>
         <FixedCostTable costs={fixed} month={month} />
       </section>
 
-      <section className="space-y-2">
-        <h2 className="font-semibold">Inversión <span className="text-sm font-normal text-fg-soft">· total <Money value={invested} /></span></h2>
-        <div className="space-y-3 rounded-xl border border-line bg-panel p-3">
+      <section id="inversion" className="scroll-mt-20">
+        <SectionTitle>Inversión</SectionTitle>
+        <div className="space-y-4 rounded-3xl border border-line bg-panel p-4 md:p-5">
           <ContributionForm today={today} />
           {contributions.length > 0 && (
             <ul className="divide-y divide-line border-t border-line">
               {contributions.map((c) => (
-                <li key={c.id} className="flex items-center gap-3 py-2 text-sm">
-                  <span className="w-16 text-fg-soft">{formatDate(c.occurred_on)}</span>
+                <li key={c.id} className="flex items-center gap-3 py-3">
+                  <span className="w-16 text-sm text-fg-soft">{formatDate(c.occurred_on)}</span>
                   <span className="flex-1">{c.description}</span>
                   <span className="tabular-nums">
                     {c.currency === "USD" && <span className="text-xs text-fg-soft">US$ {c.amount} × {c.fx_rate} = </span>}

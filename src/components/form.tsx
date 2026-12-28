@@ -1,6 +1,6 @@
 /** Estilos y piezas de formulario compartidos por todos los módulos. */
-export const field = "w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm outline-none focus:border-brand";
-export const primaryButton = "rounded-full bg-brand px-5 py-2 text-sm font-semibold text-brand-fg disabled:opacity-60";
+export const field = "w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 text-sm outline-none focus:border-brand-ink";
+export const primaryButton = "rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-brand-fg disabled:opacity-60";
 
 export function Field({ label, children, className = "" }: { label: string; children: React.ReactNode; className?: string }) {
   return (
@@ -18,5 +18,5 @@ export function FormMessage({ state }: { state: { error?: string; ok?: boolean }
 }
 
 export function EmptyState({ children }: { children: React.ReactNode }) {
-  return <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-fg-soft">{children}</p>;
+  return <p className="rounded-3xl border border-dashed border-line p-8 text-center text-sm text-fg-soft">{children}</p>;
 }

@@ -1,32 +1,24 @@
 "use client";
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { Check, Pencil, Plus, RotateCcw, Trash2, X } from "lucide-react";
+import { Burst } from "@/components/burst";
 import { Field, field, primaryButton } from "@/components/form";
-import { saveGoal, setGoalStatus, trashGoal, updateProgress, type FormState } from "./actions";
-import { AREA_COLORS, HORIZONS, HORIZON_LABEL, areasOf, defaultDueDate, possibleParents, type Goal, type Horizon } from "./calc";
+import { Modal } from "@/components/modal";
+import { useRun } from "@/components/toast";
+import { saveGoal, setGoalStatus, trashGoal, type FormState } from "./actions";
+import { AREA_COLORS, HORIZONS, HORIZON_LABEL, areasOf, defaultDueDate, possibleParents, type Goal, type GoalStatus, type Horizon } from "./calc";
 
-const ghost = "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-fg-soft hover:bg-muted hover:text-fg disabled:opacity-50";
-
-/** Panel con el formulario de alta: aparece recién al tocar el botón (grande arriba o "+" de cada columna). */
+/** Botón de alta: el formulario se abre en una ventana (el grande de arriba o el "+" de cada plazo). */
 export function NewGoalButton({ goals, today, horizon, compact }: { goals: Goal[]; today: string; horizon?: Horizon; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       {compact
-        ? <button type="button" aria-label={`Nuevo objetivo a ${horizon ? HORIZON_LABEL[horizon] : ""}`} onClick={() => setOpen(!open)}
-            className="rounded-md p-1 text-fg-soft hover:bg-muted hover:text-fg"><Plus className="size-4" /></button>
-        : <button type="button" onClick={() => setOpen(!open)} className={`${primaryButton} inline-flex items-center gap-1.5`}><Plus className="size-4" />Nuevo objetivo</button>}
-      {open && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4 pt-[max(4rem,env(safe-area-inset-top))]" onClick={() => setOpen(false)}>
-          <div className="w-full max-w-lg rounded-2xl border border-line bg-panel-solid p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-semibold">Nuevo objetivo</h2>
-              <button type="button" aria-label="Cerrar" onClick={() => setOpen(false)} className="text-fg-soft hover:text-fg"><X className="size-5" /></button>
-            </div>
-            <GoalForm goals={goals} today={today} initialHorizon={horizon ?? "anual"} onDone={() => setOpen(false)} />
-          </div>
-        </div>
-      )}
+        ? <button type="button" aria-label={`Nuevo objetivo a ${horizon ? HORIZON_LABEL[horizon] : ""}`} onClick={() => setOpen(true)} className="grid size-10 place-items-center rounded-full bg-panel hover:bg-brand"><Plus className="size-5" /></button>
+        : <button type="button" onClick={() => setOpen(true)} className={`${primaryButton} inline-flex items-center gap-1.5`}><Plus className="size-4" />Nuevo objetivo</button>}
+      <Modal open={open} onClose={() => setOpen(false)} title="Nuevo objetivo">
+        <GoalForm goals={goals} today={today} initialHorizon={horizon ?? "anual"} onDone={() => setOpen(false)} />
+      </Modal>
     </>
   );
 }
@@ -112,73 +104,30 @@ export function GoalForm({ goal, goals, today, initialHorizon, onDone }: {
   );
 }
 
-function useRun() {
-  const [pending, start] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  const run = (fn: () => Promise<unknown>, after?: () => void) => start(async () => {
-    try { setError(null); await fn(); after?.(); } catch (e) { setError(e instanceof Error ? e.message : "No se pudo."); }
-  });
-  return { pending, error, run };
-}
-
-/** Tilde para marcar logrado (o volver a abrir). */
-export function DoneToggle({ goal }: { goal: Goal }) {
+/** Lo que se le puede hacer a un objetivo: lograrlo, editarlo, cerrarlo o borrarlo. */
+export function GoalMenu({ goal, goals, today, dark }: { goal: Goal; goals: Goal[]; today: string; dark?: boolean }) {
+  const [editing, setEditing] = useState(false);
   const { pending, run } = useRun();
-  const done = goal.status === "logrado";
-  return (
-    <button type="button" disabled={pending} aria-label={done ? "Volver a abrir" : "Marcar logrado"} title={done ? "Volver a abrir" : "Marcar logrado"}
-      onClick={(e) => { e.stopPropagation(); run(() => setGoalStatus(goal.id, done ? "en_curso" : "logrado")); }}
-      className={`shrink-0 rounded-md p-1 disabled:opacity-50 ${done ? "text-brand-ink" : "text-fg-soft hover:bg-muted hover:text-brand-ink"}`}>
-      <Check className="size-4" />
-    </button>
-  );
-}
-
-/** Tarjeta que se abre al tocarla y muestra las acciones (avance, editar, no se logró, eliminar). */
-export function Expandable({ goal, goals, today, className, children }: {
-  goal: Goal; goals: Goal[]; today: string; className: string; children: React.ReactNode;
-}) {
-  const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState<null | "avance" | "editar">(null);
-  const { pending, error, run } = useRun();
+  const [party, setParty] = useState(0);
   const isOpen = goal.status === "en_curso";
-  const close = () => { setMode(null); setOpen(false); };
-
+  const icon = `grid size-10 place-items-center rounded-full disabled:opacity-50 ${dark ? "text-white/75 hover:bg-white/15 hover:text-white" : "text-fg-soft hover:bg-muted hover:text-fg"}`;
+  const set = (status: GoalStatus, ok: string) => run(() => setGoalStatus(goal.id, status), { ok, undo: () => setGoalStatus(goal.id, goal.status) });
   return (
-    <div className={className}>
-      <div role="button" tabIndex={0} onClick={() => setOpen(!open)} onKeyDown={(e) => { if (e.key === "Enter") setOpen(!open); }} className="cursor-pointer">
-        {children}
-      </div>
-      {open && (
-        <div className="mt-3 border-t border-line pt-2">
-          {mode === "editar" ? (
-            <GoalForm goal={goal} goals={goals} today={today} onDone={close} />
-          ) : mode === "avance" ? (
-            <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => {
-              e.preventDefault();
-              const v = String(new FormData(e.currentTarget).get("current") ?? "");
-              run(() => updateProgress(goal.id, v), close);
-            }}>
-              <input name="current" inputMode="decimal" defaultValue={goal.current} autoFocus aria-label="Avance actual"
-                className="w-24 rounded-md border border-line bg-bg px-2 py-1 text-sm outline-none focus:border-brand" />
-              <span className="text-xs text-fg-soft">de {goal.target} {goal.unit}</span>
-              <button disabled={pending} className="rounded-md bg-brand px-2 py-1 text-xs font-medium text-brand-fg">Guardar</button>
-              <button type="button" onClick={() => setMode(null)} className={ghost}>Cancelar</button>
-            </form>
-          ) : (
-            <div className="flex flex-wrap items-center gap-1">
-              {isOpen && goal.target != null && <button disabled={pending} onClick={() => setMode("avance")} className={`${ghost} text-brand-ink`}>Actualizar avance</button>}
-              <button disabled={pending} onClick={() => setMode("editar")} className={ghost}><Pencil className="size-3.5" />Editar</button>
-              {isOpen
-                ? <button disabled={pending} onClick={() => run(() => setGoalStatus(goal.id, "no_logrado"))} className={ghost}><X className="size-3.5" />No se logró</button>
-                : <button disabled={pending} onClick={() => run(() => setGoalStatus(goal.id, "en_curso"))} className={ghost}><RotateCcw className="size-3.5" />Reabrir</button>}
-              <button disabled={pending} onClick={() => { if (confirm("¿Eliminar este objetivo? Los que le aportan quedan sin enlazar.")) run(() => trashGoal(goal.id)); }}
-                className={`${ghost} hover:text-danger`}><Trash2 className="size-3.5" />Eliminar</button>
-            </div>
-          )}
-          {error && <p className="mt-1 text-sm text-danger">{error}</p>}
-        </div>
-      )}
+    <div className="-mb-1.5 -ml-1 mt-1 flex items-center">
+      <span className="relative mr-auto">
+        <button type="button" disabled={pending} onClick={() => { if (isOpen) setParty((n) => n + 1); set(isOpen ? "logrado" : "en_curso", isOpen ? "¡Objetivo logrado!" : "Objetivo reabierto"); }}
+          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold disabled:opacity-60 ${dark ? "text-brand hover:bg-white/10" : "text-brand-ink hover:bg-brand/25"}`}>
+          {isOpen ? <><Check className="size-4" strokeWidth={3} />Logrado</> : <><RotateCcw className="size-4" />Reabrir</>}
+        </button>
+        {party > 0 && <Burst key={party} count={20} distance={110} time={0.9} />}
+      </span>
+      <button type="button" onClick={() => setEditing(true)} aria-label={`Editar ${goal.title}`} title="Editar" className={icon}><Pencil className="size-4" /></button>
+      {isOpen && <button type="button" disabled={pending} onClick={() => set("no_logrado", "Quedó como no logrado")} aria-label={`No se logró: ${goal.title}`} title="No se logró" className={icon}><X className="size-4" /></button>}
+      <button type="button" disabled={pending} aria-label={`Eliminar ${goal.title}`} title="Eliminar" className={icon}
+        onClick={() => { if (confirm("¿Eliminar este objetivo? Los que le aportan quedan sin enlazar.")) run(() => trashGoal(goal.id), { ok: "Objetivo eliminado" }); }}><Trash2 className="size-4" /></button>
+      <Modal open={editing} onClose={() => setEditing(false)} title="Editar objetivo">
+        <GoalForm goal={goal} goals={goals} today={today} onDone={() => setEditing(false)} />
+      </Modal>
     </div>
   );
 }

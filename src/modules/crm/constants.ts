@@ -136,3 +136,18 @@ export const CUSTOM_KIND_LABEL: Record<CustomKind, string> = {
   otro: "Otro",
 };
 export type Customization = { id: string; gym_id: string; kind: CustomKind; detail: string; effective_on: string; created_by: string | null };
+
+/** Camino hacia la venta, en orden. "En espera" y "Perdido" quedan afuera. */
+export const PATH = GROUPS.filter((g) => g.key !== "espera" && g.key !== "perdido");
+/** La etapa que sigue a la actual (desde "En espera" se retoma por la primera reunión). */
+export function nextGroup(stage: Stage): Group | null {
+  const g = groupOf(stage);
+  if (g.key === "espera") return GROUPS[1];
+  const i = PATH.findIndex((x) => x.key === g.key);
+  return i < 0 || i === PATH.length - 1 ? null : PATH[i + 1];
+}
+export const SHORT_LABEL: Record<GroupKey, string> = {
+  contactado: "Contactado", reunion: "Reunión", demo: "Demo", propuesta: "Propuesta", prueba: "Prueba", cliente: "Cliente", espera: "En espera", perdido: "Perdido",
+};
+/** Teléfono listo para abrir WhatsApp, o null si no alcanza para un número. */
+export const waLink = (phone: string | null | undefined) => { const n = (phone ?? "").replace(/\D/g, ""); return n.length >= 8 ? `https://wa.me/${n}` : null; };

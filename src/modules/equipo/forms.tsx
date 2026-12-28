@@ -1,14 +1,17 @@
 "use client";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
-import { Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Field, FormMessage, field, primaryButton } from "@/components/form";
+import { Modal } from "@/components/modal";
+import { useRun } from "@/components/toast";
+import { ghost } from "@/components/ui";
 import { saveArea, saveProcess, trashArea, trashProcess, updateProfile, type FormState } from "./actions";
 import { PROCESS_STATUSES, PROCESS_STATUS_LABEL, displayName, type Area, type Person, type Process } from "./constants";
 
 export function ProfileForm({ person }: { person: Person }) {
   const [state, action, pending] = useActionState<FormState, FormData>(updateProfile, {});
   return (
-    <form action={action} className="grid gap-4 rounded-xl border border-line bg-panel p-4 sm:grid-cols-2">
+    <form action={action} className="grid gap-4 rounded-3xl border border-line bg-panel p-5 sm:grid-cols-2">
       <input type="hidden" name="id" value={person.id} />
       <Field label="Nombre completo *"><input name="full_name" required defaultValue={person.full_name} className={field} /></Field>
       <Field label="Cómo lo llamamos"><input name="short_name" defaultValue={person.short_name ?? ""} className={field} /></Field>
@@ -52,23 +55,25 @@ export function AreaForm({ area, team, onDone }: { area?: Area; team: Person[]; 
   );
 }
 
+export function NewAreaButton({ team }: { team: Person[] }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className={`${primaryButton} inline-flex items-center gap-1.5`}><Plus className="size-4" />Nueva área</button>
+      <Modal open={open} onClose={() => setOpen(false)} title="Nueva área"><AreaForm team={team} onDone={() => setOpen(false)} /></Modal>
+    </>
+  );
+}
+
 export function AreaEditor({ area, team }: { area: Area; team: Person[] }) {
   const [editing, setEditing] = useState(false);
-  const [pending, start] = useTransition();
+  const { pending, run } = useRun();
   return (
-    <div className="flex gap-2">
-      <button onClick={() => setEditing((v) => !v)} className="rounded-md px-2 py-1 text-xs text-brand-ink">{editing ? "Cerrar" : "Editar"}</button>
-      <button aria-label="Eliminar área" disabled={pending}
-        onClick={() => { if (confirm(`¿Eliminar el área «${area.name}»? Las tareas y procesos quedan sin área.`)) start(() => trashArea(area.id)); }}
-        className="rounded-md p-1 text-fg-soft hover:text-danger"><Trash2 className="size-4" /></button>
-      {editing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setEditing(false)}>
-          <div className="w-full max-w-lg rounded-xl border border-line bg-panel-solid p-5" onClick={(e) => e.stopPropagation()}>
-            <h3 className="mb-3 font-semibold">Editar área</h3>
-            <AreaForm area={area} team={team} onDone={() => setEditing(false)} />
-          </div>
-        </div>
-      )}
+    <div className="flex">
+      <button type="button" onClick={() => setEditing(true)} className={ghost}><Pencil className="size-4" />Editar</button>
+      <button type="button" aria-label={`Eliminar ${area.name}`} disabled={pending} className={`${ghost} hover:!text-danger`}
+        onClick={() => { if (confirm(`¿Eliminar el área «${area.name}»? Las tareas y procesos quedan sin área.`)) run(() => trashArea(area.id), { ok: "Área eliminada" }); }}><Trash2 className="size-4" /></button>
+      <Modal open={editing} onClose={() => setEditing(false)} title="Editar área"><AreaForm area={area} team={team} onDone={() => setEditing(false)} /></Modal>
     </div>
   );
 }
@@ -76,7 +81,7 @@ export function AreaEditor({ area, team }: { area: Area; team: Person[] }) {
 export function ProcessForm({ process, areas, team, defaultOwner }: { process?: Process; areas: Area[]; team: Person[]; defaultOwner: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveProcess, {});
   return (
-    <form action={action} className="space-y-4 rounded-xl border border-line bg-panel p-4">
+    <form action={action} className="space-y-4 rounded-3xl border border-line bg-panel p-5">
       <input type="hidden" name="id" value={process?.id ?? ""} />
       <Field label="Título *"><input name="title" required maxLength={160} placeholder="Ej.: Cómo hacemos una demo" defaultValue={process?.title} className={field} /></Field>
       <Field label="Resumen"><input name="summary" maxLength={500} placeholder="Para qué sirve, en una línea" defaultValue={process?.summary ?? ""} className={field} /></Field>
@@ -116,7 +121,7 @@ export function TrashProcessButton({ id, title }: { id: string; title: string })
   const [pending, start] = useTransition();
   return (
     <button disabled={pending} onClick={() => { if (confirm(`¿Eliminar «${title}»? Queda 30 días en la papelera.`)) start(() => trashProcess(id)); }}
-      className="flex items-center gap-1 rounded-lg px-3 py-2 text-sm text-fg-soft hover:text-danger">
+      className="flex items-center gap-1 rounded-full px-3 py-2 text-sm text-fg-soft hover:text-danger">
       <Trash2 className="size-4" /> Eliminar
     </button>
   );

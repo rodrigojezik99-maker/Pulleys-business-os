@@ -26,7 +26,7 @@ export function CustomizationForm({ gymId }: { gymId: string }) {
           placeholder="Ej.: Abono a $45.000 en vez de $60.000 por 6 meses; sin costo de implementación" className={field} />
       </Field>
       <div className="flex items-center gap-3 sm:col-span-3">
-        <button disabled={pending} className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-brand-fg disabled:opacity-60">{pending ? "Guardando…" : "Registrar"}</button>
+        <button disabled={pending} className="rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-brand-fg disabled:opacity-60">{pending ? "Guardando…" : "Registrar"}</button>
         {state.error && <p className="text-sm text-danger">{state.error}</p>}
         {state.ok && <p className="text-sm text-ok">Registrada ✓ Podés cargar otra.</p>}
       </div>
@@ -49,7 +49,7 @@ export function CustomizationEntry({ item }: { item: Customization }) {
           <p className="whitespace-pre-wrap">{item.detail}</p>
         </div>
         <button type="button" aria-label="Editar" title="Editar o borrar" onClick={() => setEditing(true)}
-          className="mt-0.5 shrink-0 text-fg-soft opacity-60 hover:text-brand-ink hover:opacity-100"><Pencil className="size-3.5" /></button>
+          className="mt-0.5 shrink-0 text-fg-soft opacity-60 hover:text-brand-ink hover:opacity-100"><Pencil className="size-4" /></button>
       </div>
     );
   }
@@ -65,7 +65,7 @@ export function CustomizationEntry({ item }: { item: Customization }) {
       </div>
       <textarea name="detail" rows={2} required maxLength={2000} defaultValue={item.detail} className={field} />
       <div className="flex flex-wrap items-center gap-2">
-        <button disabled={pending} className="rounded-lg bg-brand px-3 py-1.5 text-sm font-medium text-brand-fg disabled:opacity-60">{pending ? "Guardando…" : "Guardar"}</button>
+        <button disabled={pending} className="rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-brand-fg disabled:opacity-60">{pending ? "Guardando…" : "Guardar"}</button>
         <button type="button" disabled={pending} onClick={() => setEditing(false)} className="px-2 text-sm text-fg-soft">Cancelar</button>
         <button type="button" disabled={pending} onClick={() => { if (confirm("¿Borrar esta personalización?")) run(() => trashCustomization(item.id, item.gym_id)); }}
           className="ml-auto text-sm text-fg-soft hover:text-danger">Borrar</button>

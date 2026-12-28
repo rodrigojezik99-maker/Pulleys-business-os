@@ -21,7 +21,7 @@ export async function FeedList({
   supabase, events, lastRead, userId, compact = false,
 }: { supabase: Db; events: FeedEvent[]; lastRead: string | null; userId: string; compact?: boolean }) {
   if (!events.length) {
-    return <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-fg-soft">Todavía no hay actividad registrada.</p>;
+    return <p className="rounded-3xl border border-dashed border-line p-6 text-center text-sm text-fg-soft">Todavía no hay actividad registrada.</p>;
   }
   const titles = await loadTitles(supabase, events);
   const groups = new Map<string, FeedEvent[]>();
@@ -35,7 +35,7 @@ export async function FeedList({
       {[...groups.entries()].map(([day, items]) => (
         <section key={day}>
           {!compact && <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-fg-soft">{day}</h3>}
-          <ul className="divide-y divide-line rounded-xl border border-line bg-panel">
+          <ul className="divide-y divide-line overflow-clip rounded-3xl border border-line bg-panel">
             {items.map((e) => {
               const { text, link } = describe(e, titles);
               const unread = e.actor_id !== userId && (!lastRead || e.created_at > lastRead);

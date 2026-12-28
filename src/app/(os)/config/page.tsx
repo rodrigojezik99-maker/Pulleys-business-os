@@ -1,25 +1,26 @@
 import Link from "next/link";
+import { ArrowRight, Bell, MonitorSmartphone, Plug, Users } from "lucide-react";
+import { PageHead } from "@/components/ui";
 
 const ITEMS = [
-  { href: "/config/usuarios", title: "Usuarios", text: "Rodra, Miguel y Felicitas: activar o desactivar acceso." },
-  { href: "/config/sesiones", title: "Sesiones", text: "Dispositivos con sesión abierta y revocación." },
+  { href: "/config/usuarios", icon: Users, title: "Usuarios", text: "Quién puede entrar a Pulleys OS." },
+  { href: "/config/sesiones", icon: MonitorSmartphone, title: "Sesiones", text: "Dispositivos con la sesión abierta y cómo cerrarlas." },
+  { href: "/notificaciones", icon: Bell, title: "Notificaciones", text: "Avisos en el celular y todo lo que te asignaron." },
+  { href: "/marketing/estadisticas", icon: Plug, title: "Instagram", text: "Conectar o desconectar la cuenta de Pulleys." },
 ];
 
 export default function ConfigPage() {
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Configuración</h1>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {ITEMS.map((i) => (
-          <Link key={i.href} href={i.href} className="rounded-xl border border-line bg-panel p-4 hover:border-brand">
-            <p className="font-medium">{i.title}</p>
-            <p className="text-sm text-fg-soft">{i.text}</p>
+    <div className="space-y-5">
+      <PageHead title="Configuración" />
+      <div className="grid gap-4 sm:grid-cols-2">
+        {ITEMS.map(({ href, icon: Icon, title, text }) => (
+          <Link key={href} href={href} className="tap group flex items-center gap-4 rounded-3xl border border-line bg-panel p-5 hover:border-brand-ink">
+            <span className="grid size-14 shrink-0 place-items-center rounded-full bg-deep text-brand transition-[rotate] duration-500 [transition-timing-function:var(--spring)] group-hover:rotate-[-12deg]"><Icon className="size-6" /></span>
+            <span className="min-w-0 flex-1"><span className="block text-lg font-semibold">{title}</span><span className="block text-fg-soft">{text}</span></span>
+            <ArrowRight className="size-5 shrink-0 text-fg-soft transition-transform duration-300 group-hover:translate-x-1" />
           </Link>
         ))}
-        <div className="rounded-xl border border-dashed border-line p-4">
-          <p className="font-medium">Integraciones</p>
-          <p className="text-sm text-fg-soft">Meta, Gmail, Claude y Higgsfield se conectan desde acá a partir de la Fase 3.</p>
-        </div>
       </div>
     </div>
   );

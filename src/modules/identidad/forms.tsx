@@ -1,26 +1,23 @@
 "use client";
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Field, field, primaryButton } from "@/components/form";
+import { Modal } from "@/components/modal";
+import { useRun } from "@/components/toast";
+import { ghost } from "@/components/ui";
 import { saveNiche, saveVision, trashNiche, type FormState } from "./actions";
 import type { Niche } from "./queries";
 
-const ghost = "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-fg-soft hover:bg-muted hover:text-fg disabled:opacity-50";
-
-/** Visión: se muestra grande y se edita solo al tocar "Editar". */
+/** Visión: se muestra grande y se edita en una ventana. */
 export function VisionEditor({ vision, children }: { vision: string | null; children: React.ReactNode }) {
   const [editing, setEditing] = useState(false);
-  if (!editing) {
-    return (
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">{children}</div>
-        <button type="button" onClick={() => setEditing(true)} className={ghost}>
-          <Pencil className="size-3.5" />{vision ? "Editar" : "Escribir"}
-        </button>
-      </div>
-    );
-  }
-  return <VisionForm vision={vision} onDone={() => setEditing(false)} />;
+  return (
+    <>
+      {children}
+      <button type="button" onClick={() => setEditing(true)} className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-4 py-2 text-sm font-medium hover:bg-white/20"><Pencil className="size-4" />{vision ? "Editar" : "Escribir"}</button>
+      <Modal open={editing} onClose={() => setEditing(false)} title="¿Qué queremos ser?"><VisionForm vision={vision} onDone={() => setEditing(false)} /></Modal>
+    </>
+  );
 }
 
 function VisionForm({ vision, onDone }: { vision: string | null; onDone: () => void }) {
@@ -28,8 +25,7 @@ function VisionForm({ vision, onDone }: { vision: string | null; onDone: () => v
   useEffect(() => { if (state.ok) onDone(); }, [state, onDone]);
   return (
     <form action={action} className="space-y-3">
-      <p className="text-sm font-semibold">Visión: ¿qué queremos ser?</p>
-      <textarea name="vision" rows={4} maxLength={2000} defaultValue={vision ?? ""} autoFocus
+      <textarea name="vision" aria-label="Visión" rows={4} maxLength={2000} defaultValue={vision ?? ""} autoFocus
         placeholder="Ej.: Ser el sistema con el que todo gimnasio de Latinoamérica quiere trabajar."
         className={`${field} resize-y text-base md:text-sm`} />
       <div className="flex items-center gap-3">
@@ -70,52 +66,28 @@ function NicheForm({ niche, onDone }: { niche?: Niche; onDone: () => void }) {
   );
 }
 
-/** Botón "+ Nicho": el formulario aparece recién al tocarlo. */
+/** Botón para sumar un nicho: el formulario se abre en una ventana. */
 export function NewNicheButton() {
   const [open, setOpen] = useState(false);
-  return open ? (
-    <div className="rounded-2xl border border-brand/40 bg-panel p-4 sm:col-span-2">
-      <h3 className="mb-3 font-semibold">Nuevo nicho</h3>
-      <NicheForm onDone={() => setOpen(false)} />
-    </div>
-  ) : (
-    <button type="button" onClick={() => setOpen(true)}
-      className="flex min-h-24 items-center justify-center gap-1.5 rounded-2xl border border-dashed border-line text-sm text-fg-soft hover:border-brand hover:text-brand-ink">
-      <Plus className="size-4" />Agregar nicho
-    </button>
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className="flex min-h-40 items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-line font-medium text-fg-soft hover:border-brand-ink hover:text-brand-ink"><Plus className="size-5" />Agregar nicho</button>
+      <Modal open={open} onClose={() => setOpen(false)} title="Nuevo nicho"><NicheForm onDone={() => setOpen(false)} /></Modal>
+    </>
   );
 }
 
-/** Tarjeta de nicho: al tocarla aparecen Editar y Eliminar. */
 export function NicheCard({ niche, children }: { niche: Niche; children: React.ReactNode }) {
-  const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [pending, start] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-
-  if (editing) {
-    return (
-      <div className="rounded-2xl border border-brand/40 bg-panel p-4">
-        <NicheForm niche={niche} onDone={() => { setEditing(false); setOpen(false); }} />
-      </div>
-    );
-  }
+  const { pending, run } = useRun();
   return (
-    <div className="rounded-2xl border border-line bg-panel p-4 transition-colors hover:border-brand/50">
-      <div role="button" tabIndex={0} className="cursor-pointer" onClick={() => setOpen(!open)} onKeyDown={(e) => { if (e.key === "Enter") setOpen(!open); }}>
-        {children}
+    <article className="flex flex-col rounded-3xl border border-line bg-panel p-6">
+      <div className="flex-1">{children}</div>
+      <div className="-mb-2 -ml-3 mt-4 flex">
+        <button type="button" onClick={() => setEditing(true)} className={ghost}><Pencil className="size-4" />Editar</button>
+        <button type="button" disabled={pending} className={`${ghost} hover:!text-danger`} onClick={() => { if (confirm(`¿Eliminar el nicho ${niche.name}?`)) run(() => trashNiche(niche.id), { ok: "Nicho eliminado" }); }}><Trash2 className="size-4" />Eliminar</button>
       </div>
-      {open && (
-        <div className="mt-3 flex flex-wrap items-center gap-1 border-t border-line pt-2">
-          <button disabled={pending} onClick={() => setEditing(true)} className={ghost}><Pencil className="size-3.5" />Editar</button>
-          <button disabled={pending} className={`${ghost} hover:text-danger`} onClick={() => {
-            if (confirm(`¿Eliminar el nicho ${niche.name}?`)) start(async () => {
-              try { setError(null); await trashNiche(niche.id); } catch (e) { setError(e instanceof Error ? e.message : "No se pudo."); }
-            });
-          }}><Trash2 className="size-3.5" />Eliminar</button>
-          {error && <span className="text-sm text-danger">{error}</span>}
-        </div>
-      )}
-    </div>
+      <Modal open={editing} onClose={() => setEditing(false)} title="Editar nicho"><NicheForm niche={niche} onDone={() => setEditing(false)} /></Modal>
+    </article>
   );
 }

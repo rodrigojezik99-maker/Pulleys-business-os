@@ -11,7 +11,7 @@ export function GymForm({ gym, sources, team, defaultOwner, tags }: { gym?: Gym;
   return (
     <form action={action} className="space-y-6">
       {gym && <input type="hidden" name="id" value={gym.id} />}
-      <section className="grid gap-4 rounded-xl border border-line bg-panel p-4 sm:grid-cols-2">
+      <section className="grid gap-4 rounded-3xl border border-line bg-panel p-4 sm:grid-cols-2">
         <h2 className="font-semibold sm:col-span-2">Gimnasio</h2>
         <Field label="Nombre del gimnasio *" className="sm:col-span-2"><input name="name" required defaultValue={gym?.name} className={field} /></Field>
         <Field label="Ciudad / zona"><input name="city" defaultValue={gym?.city ?? ""} className={field} /></Field>
@@ -37,7 +37,7 @@ export function GymForm({ gym, sources, team, defaultOwner, tags }: { gym?: Gym;
 
       {state.error && <p className="text-sm text-danger">{state.error}</p>}
       {state.ok && <p className="text-sm text-ok">Guardado.</p>}
-      <button disabled={pending} className="rounded-lg bg-brand px-5 py-2 text-sm font-medium text-brand-fg disabled:opacity-60">
+      <button disabled={pending} className="rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-brand-fg disabled:opacity-60">
         {pending ? "Guardando…" : gym ? "Guardar cambios" : "Crear prospecto"}
       </button>
     </form>
@@ -49,7 +49,7 @@ function QuickProspectForm({ sources, team, defaultOwner }: { sources: Lookup[];
   const [state, action, pending] = useActionState<FormState, FormData>(createProspect, {});
   return (
     <form action={action} className="space-y-4">
-      <section className="grid gap-4 rounded-xl border border-line bg-panel p-4 sm:grid-cols-2">
+      <section className="grid gap-4 rounded-3xl border border-line bg-panel p-4 sm:grid-cols-2">
         <Field label="Nombre del gimnasio *" className="sm:col-span-2"><input name="name" required autoFocus className={field} /></Field>
         <Field label="Contacto"><input name="contact_name" placeholder="Nombre del dueño o encargado" className={field} /></Field>
         <Field label="Teléfono"><input name="contact_phone" type="tel" className={field} /></Field>
@@ -76,7 +76,7 @@ function QuickProspectForm({ sources, team, defaultOwner }: { sources: Lookup[];
         <Field label="Etiquetas (separadas por coma)" className="sm:col-span-2"><input name="tags" placeholder="zona norte, crossfit, grande" className={field} /></Field>
       </section>
 
-      <details className="rounded-xl border border-line bg-panel p-4">
+      <details className="rounded-3xl border border-line bg-panel p-4">
         <summary className="cursor-pointer text-sm font-medium">Más datos (opcional)</summary>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <Field label="Rol del contacto"><input name="contact_role" placeholder="Dueño, encargado…" className={field} /></Field>
@@ -93,7 +93,7 @@ function QuickProspectForm({ sources, team, defaultOwner }: { sources: Lookup[];
       </details>
 
       {state.error && <p className="text-sm text-danger">{state.error}</p>}
-      <button disabled={pending} className="rounded-lg bg-brand px-5 py-2 text-sm font-medium text-brand-fg disabled:opacity-60">
+      <button disabled={pending} className="rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-brand-fg disabled:opacity-60">
         {pending ? "Guardando…" : "Guardar gimnasio"}
       </button>
     </form>

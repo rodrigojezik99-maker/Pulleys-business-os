@@ -1,5 +1,7 @@
 import type { Db, Profile, Task } from "@/lib/types";
 
+export { bucketByDue } from "./buckets";
+
 export async function listTeam(supabase: Db) {
   const { data, error } = await supabase
     .from("profiles").select("id, full_name, short_name, email, is_active").eq("is_active", true).order("full_name");
@@ -25,19 +27,6 @@ export async function listDoneTasks(supabase: Db, sinceISO: string) {
     .eq("status", "hecha").gte("completed_at", sinceISO).order("completed_at", { ascending: false });
   if (error) throw error;
   return (data ?? []) as Task[];
-}
-
-/** Agrupa por vencimiento: vencidas, hoy, esta semana, más adelante, sin fecha. */
-export function bucketByDue(tasks: Task[], today: string, weekEnd: string) {
-  const b = { vencidas: [] as Task[], hoy: [] as Task[], semana: [] as Task[], despues: [] as Task[], sinFecha: [] as Task[] };
-  for (const t of tasks) {
-    if (!t.due_date) b.sinFecha.push(t);
-    else if (t.due_date < today) b.vencidas.push(t);
-    else if (t.due_date === today) b.hoy.push(t);
-    else if (t.due_date <= weekEnd) b.semana.push(t);
-    else b.despues.push(t);
-  }
-  return b;
 }
 
 export async function getTask(supabase: Db, id: string) {

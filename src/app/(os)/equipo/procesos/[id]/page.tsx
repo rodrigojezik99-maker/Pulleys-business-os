@@ -22,8 +22,8 @@ export default async function ProcesoPage({ params, searchParams }: PageProps<"/
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <Link href="/equipo/procesos" className="text-sm text-fg-soft hover:text-fg">← Procesos</Link>
-          <h1 className="text-2xl font-semibold">{process.title}</h1>
+          <Link href="/equipo/procesos" className="text-sm font-medium hover:text-brand-ink">‹ Procesos</Link>
+          <h1 className="text-3xl font-semibold tracking-tight">{process.title}</h1>
           <p className="text-sm text-fg-soft">
             <span className={PROCESS_STATUS_STYLE[process.status]}>{PROCESS_STATUS_LABEL[process.status]}</span>
             {[areas.find((a) => a.id === process.area_id)?.name, person(process.owner_id) && `responsable ${person(process.owner_id)}`,
@@ -32,7 +32,7 @@ export default async function ProcesoPage({ params, searchParams }: PageProps<"/
           </p>
         </div>
         <div className="flex gap-2">
-          <Link href={editing ? `/equipo/procesos/${id}` : `/equipo/procesos/${id}?editar=1`} className="rounded-lg border border-line px-3 py-2 text-sm">
+          <Link href={editing ? `/equipo/procesos/${id}` : `/equipo/procesos/${id}?editar=1`} className="tap rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-brand-fg">
             {editing ? "Ver" : "Editar"}
           </Link>
           <TrashProcessButton id={id} title={process.title} />
@@ -42,8 +42,8 @@ export default async function ProcesoPage({ params, searchParams }: PageProps<"/
       {editing ? (
         <ProcessForm process={process} areas={areas} team={people} defaultOwner={userId} />
       ) : (
-        <article className="rounded-xl border border-line bg-panel p-5">
-          {process.summary && <p className="mb-4 text-fg-soft">{process.summary}</p>}
+        <article className="rounded-3xl border border-line bg-panel p-5 md:p-8">
+          {process.summary && <p className="mb-5 text-lg text-fg-soft">{process.summary}</p>}
           {process.body
             ? <div className="whitespace-pre-wrap leading-relaxed">{process.body}</div>
             : <p className="text-sm text-fg-soft">Este proceso todavía no tiene pasos escritos. Tocá Editar para completarlo.</p>}

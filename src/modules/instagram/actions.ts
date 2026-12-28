@@ -4,7 +4,7 @@ import { z } from "zod";
 import { requireMember } from "@/lib/supabase/server";
 import { canReadMessages, getConnection, metaConfig, MetaError, subscribeMessages, unsubscribeMessages } from "./meta";
 import { hashKey, storeKeyOf, verifyTokenOf } from "./webhook";
-import { fromLocalInput, IG_EDITABLE_STATUSES, IG_FORMATS } from "./constants";
+import { fromLocalInput, toLocalInput, IG_EDITABLE_STATUSES, IG_FORMATS } from "./constants";
 
 export type FormState = { error?: string; ok?: boolean };
 
@@ -51,6 +51,22 @@ export async function setIgPostStatus(id: string, step: "revision" | "aprobado" 
     Object.assign(patch, { published_at: now, ig_permalink: link.data });
   }
   const { error } = await supabase.from("ig_posts").update(patch).eq("id", z.uuid().parse(id));
+  if (error) throw new Error("No se pudo guardar.");
+  done();
+}
+
+/** Pasa una pieza a otro día (arrastrándola en el calendario). Conserva la hora; si no tenía, queda a las 18. */
+export async function moveIgPost(id: string, day: string | null, previous?: string | null) {
+  const { supabase } = await requireMember();
+  const pid = z.uuid().parse(id);
+  let when: string | null;
+  if (day === null) when = previous ? z.iso.datetime({ offset: true }).parse(previous) : null;
+  else {
+    const { data } = await supabase.from("ig_posts").select("scheduled_for").eq("id", pid).maybeSingle();
+    const time = toLocalInput(data?.scheduled_for ?? null).slice(11) || "18:00";
+    when = fromLocalInput(`${z.iso.date().parse(day)}T${time}`);
+  }
+  const { error } = await supabase.from("ig_posts").update({ scheduled_for: when }).eq("id", pid).neq("status", "publicado");
   if (error) throw new Error("No se pudo guardar.");
   done();
 }

@@ -94,7 +94,7 @@ export function PushToggle() {
   };
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-4 sm:flex-row sm:items-center">
+    <section className="flex flex-col gap-3 rounded-3xl border border-line bg-panel p-4 sm:flex-row sm:items-center">
       <BellRing className="size-5 shrink-0 text-brand-ink" />
       <div className="flex-1 text-sm">
         <p className="font-medium">Notificaciones en el celular</p>
@@ -105,7 +105,7 @@ export function PushToggle() {
         {status === "apagadas" && <button onClick={activate} disabled={pending} className={primaryButton}>Activar</button>}
         {status === "activadas" && (
           <>
-            <button onClick={test} disabled={pending} className="rounded-lg border border-line px-3 py-2 text-sm disabled:opacity-60">Probar</button>
+            <button onClick={test} disabled={pending} className="rounded-full border border-line bg-panel px-4 py-2 text-sm disabled:opacity-60">Probar</button>
             <button onClick={deactivate} disabled={pending} className="rounded-lg px-3 py-2 text-sm text-fg-soft disabled:opacity-60">Desactivar</button>
           </>
         )}

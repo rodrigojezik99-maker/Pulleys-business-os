@@ -19,7 +19,7 @@ export const IG_STATUS_STYLE: Record<IgStatus, string> = {
   preparacion: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
   revision: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
   aprobado: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  publicado: "bg-brand/15 text-brand-ink",
+  publicado: "bg-brand/40 text-brand-ink",
   descartado: "bg-muted text-fg-soft line-through",
 };
 /** Estados que el formulario deja elegir. Aprobar y publicar van con su propio botón. */

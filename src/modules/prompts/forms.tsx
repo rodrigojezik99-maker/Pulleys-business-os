@@ -1,11 +1,11 @@
 "use client";
 import { useActionState, useEffect, useState, useTransition } from "react";
-import { Check, ChevronDown, ChevronUp, Copy, Pencil, Plus, Search, Sparkles, Trash2, X } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, Copy, Pencil, Plus, Search, Sparkles, Trash2 } from "lucide-react";
 import { Field, field, primaryButton } from "@/components/form";
+import { Modal } from "@/components/modal";
+import { ghost } from "@/components/ui";
 import { savePrompt, trashPrompt, type FormState } from "./actions";
 import { filterPrompts, PROMPT_CATEGORIES, PROMPT_CATEGORY_LABEL, PROMPT_TOOLS, type Prompt } from "./constants";
-
-const ghost = "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-fg-soft hover:bg-muted hover:text-fg disabled:opacity-50";
 
 function PromptForm({ prompt, onDone }: { prompt?: Prompt; onDone: () => void }) {
   const [state, action, pending] = useActionState<FormState, FormData>(savePrompt.bind(null, prompt?.id ?? null), {});
@@ -44,23 +44,13 @@ function PromptForm({ prompt, onDone }: { prompt?: Prompt; onDone: () => void })
   );
 }
 
-/** Botón "Nuevo prompt": el formulario aparece solo al tocarlo. */
+/** Botón "Nuevo prompt": el formulario se abre en una ventana. */
 export function NewPromptButton() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setOpen(!open)} className={`${primaryButton} inline-flex items-center gap-1.5`}>
-        <Plus className="size-4" />Nuevo prompt
-      </button>
-      {open && (
-        <div className="w-full rounded-xl border border-brand/40 bg-panel p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-semibold">Nuevo prompt</h2>
-            <button type="button" aria-label="Cerrar" onClick={() => setOpen(false)} className="text-fg-soft hover:text-fg"><X className="size-5" /></button>
-          </div>
-          <PromptForm onDone={() => setOpen(false)} />
-        </div>
-      )}
+      <button type="button" onClick={() => setOpen(true)} className={`${primaryButton} inline-flex items-center gap-1.5`}><Plus className="size-4" />Nuevo prompt</button>
+      <Modal open={open} onClose={() => setOpen(false)} title="Nuevo prompt" wide><PromptForm onDone={() => setOpen(false)} /></Modal>
     </>
   );
 }
@@ -76,7 +66,7 @@ function CopyButton({ text }: { text: string }) {
   return (
     <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(text); setCopied(true); } catch { /* sin permiso de portapapeles */ } }}
       className={`${ghost} ${copied ? "text-ok" : "text-brand-ink"}`}>
-      {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}{copied ? "Copiado" : "Copiar"}
+      {copied ? <Check className="size-4" /> : <Copy className="size-4" />}{copied ? "Copiado" : "Copiar"}
     </button>
   );
 }
@@ -106,14 +96,14 @@ export function PromptCard({ prompt, meta }: { prompt: Prompt; meta: React.React
         <div className="flex flex-wrap items-center gap-1">
           {long && (
             <button type="button" onClick={() => setExpanded(!expanded)} className={ghost}>
-              {expanded ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}{expanded ? "Ver menos" : "Ver completo"}
+              {expanded ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}{expanded ? "Ver menos" : "Ver completo"}
             </button>
           )}
-          <button type="button" disabled={pending} onClick={() => setEditing(true)} className={ghost}><Pencil className="size-3.5" />Editar</button>
+          <button type="button" disabled={pending} onClick={() => setEditing(true)} className={ghost}><Pencil className="size-4" />Editar</button>
           <button type="button" disabled={pending} className={`${ghost} hover:text-danger`} onClick={() => {
             if (!confirm("¿Eliminar este prompt?")) return;
             start(async () => { try { setError(null); await trashPrompt(prompt.id); } catch (e) { setError(e instanceof Error ? e.message : "No se pudo."); } });
-          }}><Trash2 className="size-3.5" />Eliminar</button>
+          }}><Trash2 className="size-4" />Eliminar</button>
         </div>
       </div>
       {error && <p className="text-sm text-danger">{error}</p>}
@@ -121,7 +111,7 @@ export function PromptCard({ prompt, meta }: { prompt: Prompt; meta: React.React
   );
 }
 
-const chip = (active: boolean) => `rounded-full border px-2.5 py-1 ${active ? "border-brand bg-brand font-medium text-brand-fg" : "border-line bg-panel text-fg-soft hover:text-fg"}`;
+const chip = (active: boolean) => `rounded-full border px-3.5 py-2 ${active ? "border-brand bg-brand font-medium text-brand-fg" : "border-line bg-panel text-fg-soft hover:text-fg"}`;
 
 /** Desplegable "Prompts" dentro de Equipo > Procesos: buscar, filtrar, copiar y cargar prompts. */
 export function PromptsPanel({ prompts, people, userId }: { prompts: Prompt[]; people: { id: string; name: string }[]; userId: string }) {
@@ -134,10 +124,10 @@ export function PromptsPanel({ prompts, people, userId }: { prompts: Prompt[]; p
   const authors = people.filter((p) => prompts.some((x) => x.created_by === p.id));
 
   return (
-    <details className="group rounded-xl border border-line bg-panel">
-      <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 [&::-webkit-details-marker]:hidden">
+    <details className="group rounded-3xl border border-line bg-panel">
+      <summary className="flex cursor-pointer list-none items-center gap-2 p-5 [&::-webkit-details-marker]:hidden">
         <Sparkles className="size-4 text-brand-ink" />
-        <span className="font-semibold">Prompts</span>
+        <span className="text-lg font-semibold">Prompts</span>
         <span className="text-sm text-fg-soft">· {prompts.length}</span>
         <span className="hidden flex-1 text-xs text-fg-soft sm:inline">los prompts que nos dieron buen resultado</span>
         <ChevronDown className="ml-auto size-4 text-fg-soft transition-transform group-open:rotate-180" />
@@ -153,7 +143,7 @@ export function PromptsPanel({ prompts, people, userId }: { prompts: Prompt[]; p
           <NewPromptButton />
         </div>
         {prompts.length > 0 && (
-          <div className="space-y-1.5 text-xs">
+          <div className="space-y-2 text-sm">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-fg-soft">Categoría:</span>
               <button type="button" onClick={() => setCat(undefined)} className={chip(!cat)}>Todas</button>
@@ -169,11 +159,11 @@ export function PromptsPanel({ prompts, people, userId }: { prompts: Prompt[]; p
           </div>
         )}
         {prompts.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-line p-4 text-center text-sm text-fg-soft">Todavía no hay prompts. Tocá &quot;Nuevo prompt&quot; y pegá el primero que te haya servido.</p>
+          <p className="rounded-3xl border border-dashed border-line p-4 text-center text-sm text-fg-soft">Todavía no hay prompts. Tocá &quot;Nuevo prompt&quot; y pegá el primero que te haya servido.</p>
         ) : items.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-line p-4 text-center text-sm text-fg-soft">Ningún prompt coincide con la búsqueda.</p>
+          <p className="rounded-3xl border border-dashed border-line p-4 text-center text-sm text-fg-soft">Ningún prompt coincide con la búsqueda.</p>
         ) : (
-          <ul className="divide-y divide-line rounded-xl border border-line">
+          <ul className="divide-y divide-line overflow-clip rounded-3xl border border-line">
             {items.map((p) => (
               <li key={p.id}>
                 <PromptCard prompt={p} meta={<>

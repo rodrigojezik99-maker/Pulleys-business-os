@@ -19,7 +19,7 @@ export function ActivityForm({ gymId, deals }: { gymId: string; deals: Deal[] })
   // Los clientes (ganados) también reciben seguimiento: solo se excluyen las perdidas.
   const openDeals = deals.filter((d) => d.stage !== "perdido");
   return (
-    <form ref={ref} action={action} className="grid gap-3 rounded-xl border border-line bg-panel p-4 sm:grid-cols-3">
+    <form ref={ref} action={action} className="grid gap-3 sm:grid-cols-3">
       <input type="hidden" name="gym_id" value={gymId} />
       <Field label="Canal">
         <select name="type" defaultValue="llamada" className={field}>
@@ -40,7 +40,7 @@ export function ActivityForm({ gymId, deals }: { gymId: string; deals: Deal[] })
       <Field label="Qué se acordó" className="sm:col-span-3"><input name="outcome" className={field} /></Field>
       <Field label="Próximo paso" className="sm:col-span-2"><input name="next_step" maxLength={300} placeholder="Llamar, enviar propuesta…" className={field} /></Field>
       <div className="flex items-end">
-        <button disabled={pending} className="w-full rounded-lg bg-brand px-4 py-2 text-sm font-medium text-brand-fg disabled:opacity-60">
+        <button disabled={pending} className="w-full rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-brand-fg disabled:opacity-60">
           {pending ? "Guardando…" : "Registrar"}
         </button>
       </div>
@@ -60,7 +60,7 @@ export function ContactForm({ gymId }: { gymId: string }) {
       <input name="phone" type="tel" placeholder="Teléfono" className={field} />
       <input name="email" type="text" inputMode="email" placeholder="Email (opcional)" className={field} />
       <input name="instagram" placeholder="Instagram" className={field} />
-      <button disabled={pending} className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-brand-fg disabled:opacity-60">{pending ? "Agregando…" : "Agregar"}</button>
+      <button disabled={pending} className="rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-brand-fg disabled:opacity-60">{pending ? "Agregando…" : "Agregar"}</button>
       {state.error && <p className="text-sm text-danger sm:col-span-2">{state.error}</p>}
       {state.ok && <p className="text-sm text-ok sm:col-span-2">Contacto agregado ✓</p>}
     </form>
@@ -113,7 +113,7 @@ export function DealDetailsForm({ deal, team, plans }: { deal: Deal; team: Profi
         <Field label="Fecha del próximo paso"><input name="next_follow_up" type="date" defaultValue={deal.next_follow_up ?? ""} className={field} /></Field>
         <Field label="Cierre estimado"><input name="expected_close" type="date" defaultValue={deal.expected_close ?? ""} className={field} /></Field>
         <div className="flex items-end">
-          <button disabled={pending} className="w-full rounded-lg border border-line px-4 py-2 text-sm font-medium hover:border-brand disabled:opacity-60">
+          <button disabled={pending} className="w-full rounded-full border border-line bg-panel px-4 py-2 text-sm font-medium hover:border-brand disabled:opacity-60">
             {pending ? "Guardando…" : state.ok ? "Guardado ✓" : "Guardar"}
           </button>
         </div>
@@ -137,7 +137,7 @@ export function PastStageForm({ dealId }: { dealId: string }) {
         </select>
       </Field>
       <Field label="Fecha"><input name="date" type="date" required max={todayISO()} className={field} /></Field>
-      <button disabled={pending} className="rounded-lg bg-brand px-3 py-2 text-sm font-medium text-brand-fg disabled:opacity-60">{pending ? "Guardando…" : "Registrar"}</button>
+      <button disabled={pending} className="rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-brand-fg disabled:opacity-60">{pending ? "Guardando…" : "Registrar"}</button>
       {state.error && <p className="w-full text-sm text-danger">{state.error}</p>}
       {state.ok && <p className="w-full text-sm text-ok">Registrada en el historial ✓ Podés cargar otra.</p>}
     </form>
@@ -159,9 +159,9 @@ export function NewDealButton({ gymId }: { gymId: string }) {
 export function TrashGymButton({ id, name }: { id: string; name: string }) {
   const [pending, start] = useTransition();
   return (
-    <button disabled={pending} className="rounded-lg border border-line px-3 py-1.5 text-sm text-fg-soft hover:border-danger hover:text-danger"
+    <button disabled={pending} className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm hover:text-danger"
       onClick={() => { if (confirm(`¿Eliminar ${name}? Queda 30 días en la papelera.`)) start(() => trashGym(id)); }}>
-      Eliminar
+      <Trash2 className="size-4" />Eliminar
     </button>
   );
 }
@@ -174,7 +174,7 @@ export function GymNotesForm({ id, needs, notes }: { id: string; needs: string |
       <Field label="Necesidad o interés principal"><textarea name="needs" rows={3} defaultValue={needs ?? ""} placeholder="Qué quiere resolver" className={field} /></Field>
       <Field label="Notas"><textarea name="notes" rows={4} defaultValue={notes ?? ""} placeholder="Todo lo que sirva para retomar el vínculo" className={field} /></Field>
       <div className="flex items-center gap-3">
-        <button disabled={pending} className="rounded-lg border border-line px-4 py-1.5 text-sm font-medium hover:border-brand disabled:opacity-60">
+        <button disabled={pending} className="rounded-full border border-line bg-panel px-4 py-2 text-sm font-medium hover:border-brand disabled:opacity-60">
           {pending ? "Guardando…" : state.ok ? "Guardado ✓" : "Guardar"}
         </button>
         {state.error && <p className="text-sm text-danger">{state.error}</p>}

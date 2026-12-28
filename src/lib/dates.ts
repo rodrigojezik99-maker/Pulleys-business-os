@@ -48,3 +48,12 @@ export function greetingNow(now = new Date()) {
   const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: TZ }).format(now));
   return h >= 5 && h < 13 ? "Buen día" : h >= 13 && h < 20 ? "Buenas tardes" : "Buenas noches";
 }
+
+/** Una fecha como la diría una persona: Hoy, Mañana, Ayer, "vie 2 ene". */
+export function dayLabel(iso: string, today: string) {
+  if (iso === today) return "Hoy";
+  if (iso === addDaysISO(today, 1)) return "Mañana";
+  if (iso === addDaysISO(today, -1)) return "Ayer";
+  return new Intl.DateTimeFormat("es-AR", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })
+    .format(new Date(`${iso}T12:00:00Z`)).replace(",", "");
+}
